@@ -28,11 +28,15 @@ class Settings(BaseSettings):
     raffle_publish_sweep_enabled: bool = True
     raffle_publish_sweep_interval_seconds: int = 60
 
-    # In-process sweep that soft-deletes a CLOSED raffle (and its tickets) once
-    # it's been closed for raffle_cleanup_grace_hours (see app/modules/raffles.
-    # dependencies.sweep_closed_raffles). Runs infrequently since the grace
-    # period is measured in hours, not seconds.
-    raffle_cleanup_sweep_enabled: bool = True
+    # In-process sweep that HARD-deletes a CLOSED raffle (and its tickets,
+    # including any with real participants/sales) once it's been closed for
+    # raffle_cleanup_grace_hours (see app/modules/raffles.dependencies.
+    # sweep_closed_raffles). Disabled by default: automatically destroying a
+    # concluded raffle's data a fixed number of hours after the winner is
+    # drawn is a data-loss risk organizers should opt into explicitly, not a
+    # safe default. Runs infrequently since the grace period is measured in
+    # hours, not seconds.
+    raffle_cleanup_sweep_enabled: bool = False
     raffle_cleanup_sweep_interval_seconds: int = 60 * 60 * 12  # 12 hours
     raffle_cleanup_grace_hours: int = 24
 

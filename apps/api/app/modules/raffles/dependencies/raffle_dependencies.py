@@ -60,10 +60,12 @@ async def sweep_scheduled_raffles() -> list[Raffle]:
 
 
 async def sweep_closed_raffles() -> list[Raffle]:
-    """System-wide job (no request scope): opens its own session, soft-deletes
-    every CLOSED raffle (and its tickets) past its cleanup grace period, and
-    returns what it touched. Wired into the app lifespan's periodic scheduler
-    (see app/main.py) — not a route dependency."""
+    """System-wide job (no request scope): opens its own session, permanently
+    (hard) deletes every CLOSED raffle (and its tickets) past its cleanup
+    grace period, and returns what it touched. Disabled by default (see
+    Settings.raffle_cleanup_sweep_enabled) — an organizer must opt in before
+    concluded raffles are auto-destroyed. Wired into the app lifespan's
+    periodic scheduler (see app/main.py) — not a route dependency."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         use_cases = RaffleUseCases(
