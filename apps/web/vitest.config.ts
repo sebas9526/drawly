@@ -11,6 +11,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // A local-looking Supabase project so modules that build the shared
+    // client can load; tests stub `fetch`, nothing reaches the network.
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    },
   },
   resolve: {
     alias: {

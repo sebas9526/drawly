@@ -12,7 +12,7 @@ import { formatCurrency } from '@drawly/utils';
 import { UserCog } from 'lucide-react';
 import { useState } from 'react';
 
-import { api } from '@/lib/api';
+import { exportCollaborators } from '../services/report-exports';
 
 import { useAnalyticsCollaborators } from '../hooks/use-analytics';
 import {
@@ -70,7 +70,7 @@ export function ReportsCollaborators(): React.JSX.Element {
         actions={
           <ExportButtons
             filenameBase="reporte-colaboradores"
-            onExport={(format) => api.analytics.exportCollaborators(format, query)}
+            onExport={(format) => exportCollaborators(format, query)}
           />
         }
       />

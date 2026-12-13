@@ -11,7 +11,7 @@ import { formatCurrency } from '@drawly/utils';
 import { Users } from 'lucide-react';
 import { useState } from 'react';
 
-import { api } from '@/lib/api';
+import { exportParticipants } from '../services/report-exports';
 
 import { useAnalyticsParticipants } from '../hooks/use-analytics';
 import { formatChartDay } from '../services/format';
@@ -74,7 +74,7 @@ export function ReportsParticipants(): React.JSX.Element {
         actions={
           <ExportButtons
             filenameBase="reporte-participantes"
-            onExport={(format) => api.analytics.exportParticipants(format, query)}
+            onExport={(format) => exportParticipants(format, query)}
           />
         }
       />

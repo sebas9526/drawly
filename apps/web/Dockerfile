@@ -32,6 +32,12 @@ CMD ["pnpm", "--filter", "@drawly/web", "dev"]
 
 # ---- Production build ----
 FROM installer AS builder
+# Public Supabase config, inlined into the client bundle by `next build`:
+#   docker build --build-arg NEXT_PUBLIC_SUPABASE_URL=... --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 COPY --from=pruner /app/out/full/ .
 RUN pnpm turbo run build --filter=@drawly/web
 

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import { api } from '@/lib/api';
+import { exportDashboard } from '../services/report-exports';
 
 import { useAnalyticsDashboard, useAnalyticsSales } from '../hooks/use-analytics';
 import { formatChartDay } from '../services/format';
@@ -52,7 +52,7 @@ export function ReportsSummary(): React.JSX.Element {
         actions={
           <ExportButtons
             filenameBase="dashboard"
-            onExport={(format) => api.analytics.exportDashboard(format, query)}
+            onExport={(format) => exportDashboard(format, query)}
           />
         }
       />

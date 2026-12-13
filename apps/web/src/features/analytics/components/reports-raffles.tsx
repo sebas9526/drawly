@@ -13,7 +13,7 @@ import { formatCurrency } from '@drawly/utils';
 import { useState } from 'react';
 
 import { RAFFLE_STATUS_PRESENTATION } from '@/features/raffles';
-import { api } from '@/lib/api';
+import { exportRaffles } from '../services/report-exports';
 
 import { useAnalyticsRaffles } from '../hooks/use-analytics';
 import { formatChartDay } from '../services/format';
@@ -81,7 +81,7 @@ export function ReportsRaffles(): React.JSX.Element {
         actions={
           <ExportButtons
             filenameBase="reporte-rifas"
-            onExport={(format) => api.analytics.exportRaffles(format, query)}
+            onExport={(format) => exportRaffles(format, query)}
           />
         }
       />
