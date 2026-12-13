@@ -22,6 +22,14 @@ export interface PublicRaffleView {
    * public announcement. */
   winner_ticket_number: number | null;
   winner_participant_name: string | null;
+  /** Official lottery that decides the raffle, null for a manual draw. */
+  lottery_name: string | null;
+  /** How many trailing digits of the lottery result pick the winner. */
+  lottery_digits: number | null;
+  /** Set only once the raffle is closed with a winner. */
+  lottery_result: string | null;
+  lottery_result_url: string | null;
+  closed_at: string | null;
 }
 
 export interface PublicTicketView {

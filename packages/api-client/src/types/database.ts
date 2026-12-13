@@ -171,6 +171,10 @@ export type Database = {
           description: string;
           draw_date: string;
           id: string;
+          lottery_name: string | null;
+          lottery_result: string | null;
+          lottery_result_at: string | null;
+          lottery_result_url: string | null;
           organization_id: string | null;
           owner_id: string | null;
           prize: string;
@@ -192,6 +196,10 @@ export type Database = {
           description?: string;
           draw_date: string;
           id?: string;
+          lottery_name?: string | null;
+          lottery_result?: string | null;
+          lottery_result_at?: string | null;
+          lottery_result_url?: string | null;
           organization_id?: string | null;
           owner_id?: string | null;
           prize?: string;
@@ -213,6 +221,10 @@ export type Database = {
           description?: string;
           draw_date?: string;
           id?: string;
+          lottery_name?: string | null;
+          lottery_result?: string | null;
+          lottery_result_at?: string | null;
+          lottery_result_url?: string | null;
           organization_id?: string | null;
           owner_id?: string | null;
           prize?: string;
@@ -425,6 +437,7 @@ export type Database = {
         Args: {
           p_description?: string;
           p_draw_date: string;
+          p_lottery_name?: string;
           p_prize?: string;
           p_publish_at?: string;
           p_starting_number?: number;
@@ -494,6 +507,10 @@ export type Database = {
         Args: { p_raffle_id: string };
         Returns: Json;
       };
+      register_lottery_result: {
+        Args: { p_raffle_id: string; p_result: string; p_source_url?: string };
+        Returns: Json;
+      };
       register_winner: {
         Args: { p_raffle_id: string; p_ticket_number: number };
         Returns: Json;
@@ -512,6 +529,10 @@ export type Database = {
       };
       set_raffle_collaborators: {
         Args: { p_collaborator_ids: string[]; p_raffle_id: string };
+        Returns: Json;
+      };
+      set_raffle_cover: {
+        Args: { p_cover_image?: string; p_raffle_id: string };
         Returns: Json;
       };
       set_ticket_collaborator: {
@@ -552,6 +573,7 @@ export type Database = {
         Args: {
           p_description?: string;
           p_draw_date?: string;
+          p_lottery_name?: string;
           p_prize?: string;
           p_publish_at?: string;
           p_raffle_id: string;

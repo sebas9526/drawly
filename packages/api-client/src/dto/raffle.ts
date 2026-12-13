@@ -35,6 +35,12 @@ export interface RaffleDto {
    * is still 'published' and this is set, the last entered number wasn't
    * paid — an unresolved attempt, not a hard block. */
   winner_ticket_id: string | null;
+  /** Official lottery whose main prize decides the raffle (null = manual draw). */
+  lottery_name: string | null;
+  /** Latest lottery result registered by the organizer (digits only). */
+  lottery_result: string | null;
+  lottery_result_url: string | null;
+  lottery_result_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -48,6 +54,8 @@ export interface CreateRaffleRequest {
   starting_number?: number;
   draw_date: string;
   publish_at?: string | undefined;
+  /** Requires numbering from 0 and 10^n tickets. On update, '' removes it. */
+  lottery_name?: string | undefined;
 }
 
 export type UpdateRaffleRequest = Partial<Omit<CreateRaffleRequest, 'starting_number'>>;
@@ -72,6 +80,17 @@ export interface RegisterWinnerResult {
   ticket_number: number;
   participant_id: string | null;
   winner_at: string | null;
+}
+
+export interface RegisterLotteryResultRequest {
+  /** Number drawn by the lottery (digits only, e.g. "4583"). */
+  result: string;
+  /** Optional https link to the official result. */
+  source_url?: string | undefined;
+}
+
+export interface RegisterLotteryResultResponse extends RegisterWinnerResult {
+  lottery_result: string;
 }
 
 /** Result of the explicit ticket-generation action (POST /raffles/{id}/tickets). */
