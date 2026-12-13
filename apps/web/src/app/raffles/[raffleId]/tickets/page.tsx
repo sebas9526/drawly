@@ -36,6 +36,11 @@ export default function RaffleTicketsPage(): React.JSX.Element {
             ticketPrice={raffle.ticket_price}
             raffleIsOpen={raffle.status === 'published'}
             canGenerateTickets={raffle.status === 'draft'}
+            reminderContext={{
+              raffleTitle: raffle.title,
+              publicSlug: raffle.public_slug,
+              drawDate: raffle.draw_date,
+            }}
           />
           <CollaboratorStats raffleId={raffleId} />
         </>

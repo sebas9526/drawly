@@ -16,6 +16,8 @@ interface TicketGridProps {
   search: string;
   onFilter: (filter: PublicTicketFilter) => void;
   onSearch: (search: string) => void;
+  /** Number currently picked (highlighted), if any. */
+  selectedNumber: number | null;
   onSelect: (ticketNumber: number) => void;
 }
 
@@ -34,6 +36,7 @@ export function TicketGrid({
   search,
   onFilter,
   onSearch,
+  selectedNumber,
   onSelect,
 }: TicketGridProps): React.JSX.Element {
   const term = search.trim();
@@ -94,6 +97,7 @@ export function TicketGrid({
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
           {visible.map((ticket) => {
             const style = PUBLIC_TICKET_STATUS[ticket.status];
+            const isSelected = ticket.number === selectedNumber;
             return (
               <button
                 key={ticket.number}
@@ -101,9 +105,12 @@ export function TicketGrid({
                 disabled={!style.selectable}
                 onClick={() => onSelect(ticket.number)}
                 title={style.label}
+                aria-label={`Boleta ${formatTicketNumber(ticket.number, maxNumber)}, ${style.label.toLowerCase()}`}
+                aria-pressed={style.selectable ? isSelected : undefined}
                 className={cn(
-                  'flex flex-col items-center gap-1 rounded-lg border px-1 py-2.5 text-xs transition-colors',
+                  'focus-visible:ring-primary flex flex-col items-center gap-1 rounded-lg border px-1 py-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2',
                   style.cellClass,
+                  isSelected && 'border-primary bg-primary/10 ring-primary ring-2',
                 )}
               >
                 <span className={cn('inline-block h-2 w-2 rounded-full', style.dotClass)} />

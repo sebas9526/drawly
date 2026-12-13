@@ -37,14 +37,16 @@ export function useRaffleTicketCounts(raffleId: string) {
   return useQuery({
     queryKey: QUERY_KEYS.raffleTicketCounts(raffleId),
     queryFn: async (): Promise<RaffleTicketCounts> => {
-      const [reserved, paid, generated] = await Promise.all([
+      const [reserved, paid, winner, generated] = await Promise.all([
         api.tickets.list({ raffle_id: raffleId, status: 'reserved', page_size: 1 }),
         api.tickets.list({ raffle_id: raffleId, status: 'paid', page_size: 1 }),
+        api.tickets.list({ raffle_id: raffleId, status: 'winner', page_size: 1 }),
         api.tickets.list({ raffle_id: raffleId, page_size: 1 }),
       ]);
       return {
         reserved: reserved.pagination.total,
-        paid: paid.pagination.total,
+        // The winning ticket was paid too: it keeps counting as sold.
+        paid: paid.pagination.total + winner.pagination.total,
         generated: generated.pagination.total,
       };
     },

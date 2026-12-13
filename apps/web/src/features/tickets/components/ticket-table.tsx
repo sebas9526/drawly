@@ -1,14 +1,17 @@
 'use client';
 
 import type { ParticipantDto, TicketDto } from '@drawly/api-client';
+import { ActionMenu } from '@drawly/ui/ActionMenu';
 import { Button } from '@drawly/ui/Button';
 import { DataTable, type Column, type DataTableSelection } from '@drawly/ui/DataTable';
+import type { DropdownItem } from '@drawly/ui/Dropdown';
 import { EmptyState } from '@drawly/ui/EmptyState';
 import { Select } from '@drawly/ui/Select';
 import { StatusBadge } from '@drawly/ui/StatusBadge';
 import { formatTicketNumber } from '@drawly/utils';
-import { Ticket } from 'lucide-react';
+import { MessageCircle, Ticket, XCircle } from 'lucide-react';
 
+import { ticketRowActions } from '../services/ticket-row-actions';
 import { TICKET_STATUS_PRESENTATION } from '../services/ticket-status';
 
 interface TicketTableProps {
@@ -32,6 +35,8 @@ interface TicketTableProps {
   onPay: (ticketId: string) => void;
   onAssignParticipant: (ticketId: string, participantId: string) => void;
   onRemoveParticipant: (ticketId: string) => void;
+  /** WhatsApp payment reminder; offered for reserved tickets whose buyer has a phone. */
+  onRemind: (ticket: TicketDto, participant: ParticipantDto) => void;
 }
 
 export function TicketTable({
@@ -48,7 +53,10 @@ export function TicketTable({
   onPay,
   onAssignParticipant,
   onRemoveParticipant,
+  onRemind,
 }: TicketTableProps): React.JSX.Element {
+  const participantById = new Map(participants.map((participant) => [participant.id, participant]));
+
   if (tickets.length === 0) {
     return (
       <EmptyState
@@ -120,31 +128,51 @@ export function TicketTable({
       header: 'Acciones',
       render: (ticket) => {
         const isPending = pendingTicketId === ticket.id;
+        const buyer =
+          ticket.status === 'reserved' && ticket.participant_id
+            ? participantById.get(ticket.participant_id)
+            : undefined;
+        const label = formatTicketNumber(ticket.number, maxNumber);
+        const actions = ticketRowActions(ticket.status, raffleIsOpen, Boolean(buyer?.phone));
+        const menu: DropdownItem[] = actions.menu.map((action) =>
+          action === 'remind' && buyer
+            ? {
+                label: 'Recordar pago por WhatsApp',
+                icon: <MessageCircle size={14} />,
+                onSelect: () => onRemind(ticket, buyer),
+              }
+            : {
+                label: 'Cancelar reserva',
+                icon: <XCircle size={14} />,
+                tone: 'danger',
+                disabled: isPending,
+                onSelect: () => onCancel(ticket.id),
+              },
+        );
         return (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isPending || ticket.status !== 'available' || !raffleIsOpen}
-              onClick={() => onReserve(ticket.id)}
-            >
-              Reservar
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isPending || ticket.status !== 'reserved'}
-              onClick={() => onCancel(ticket.id)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              disabled={isPending || ticket.status !== 'reserved' || !raffleIsOpen}
-              onClick={() => onPay(ticket.id)}
-            >
-              Pagar
-            </Button>
+          <div className="flex items-center justify-end gap-1">
+            {actions.primary === 'reserve' && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending || actions.primaryDisabled}
+                onClick={() => onReserve(ticket.id)}
+              >
+                Reservar
+              </Button>
+            )}
+            {actions.primary === 'pay' && (
+              <Button
+                size="sm"
+                disabled={isPending || actions.primaryDisabled}
+                onClick={() => onPay(ticket.id)}
+              >
+                Marcar pagada
+              </Button>
+            )}
+            {menu.length > 0 && (
+              <ActionMenu ariaLabel={`Más acciones para la boleta ${label}`} items={menu} />
+            )}
           </div>
         );
       },

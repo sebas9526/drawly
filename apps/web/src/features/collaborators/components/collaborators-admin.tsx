@@ -16,12 +16,14 @@ import { useMemo, useState } from 'react';
 import { ROUTES } from '@drawly/constants';
 
 import { useRaffles } from '@/features/raffles';
+import { openWhatsApp } from '@/lib/whatsapp';
 
 import {
   useCollaborators,
   useDeleteCollaborator,
   useSetCollaboratorActive,
 } from '../hooks/use-collaborators';
+import { buildCollaboratorInvite } from '../services/invite-message';
 import { CollaboratorForm } from './collaborator-form';
 import { CollaboratorLeaderboard } from './collaborator-leaderboard';
 import { CollaboratorTable } from './collaborator-table';
@@ -53,6 +55,11 @@ export function CollaboratorsAdmin(): React.JSX.Element {
   const copyPersonalLink = async (collaborator: CollaboratorDto): Promise<void> => {
     const url = `${window.location.origin}${ROUTES.REFERRAL(collaborator.id)}`;
     await navigator.clipboard.writeText(url);
+  };
+
+  const sendPersonalLink = (collaborator: CollaboratorDto): void => {
+    const url = `${window.location.origin}${ROUTES.REFERRAL(collaborator.id)}`;
+    openWhatsApp(buildCollaboratorInvite(collaborator.name, url), collaborator.phone);
   };
 
   const copyRaffleLink = async (
@@ -184,6 +191,7 @@ export function CollaboratorsAdmin(): React.JSX.Element {
               onToggleActive={(c) => setActive.mutate({ id: c.id, isActive: !c.is_active })}
               onDelete={(id) => deleteCollaborator.mutate(id)}
               onCopyPersonalLink={copyPersonalLink}
+              onSendPersonalLink={sendPersonalLink}
               onCopyRaffleLink={copyRaffleLink}
             />
           )}

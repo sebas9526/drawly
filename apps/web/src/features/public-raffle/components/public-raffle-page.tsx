@@ -5,10 +5,10 @@ import { Alert } from '@drawly/ui/Alert';
 import { Card } from '@drawly/ui/Card';
 import { EmptyState } from '@drawly/ui/EmptyState';
 import { Skeleton } from '@drawly/ui/Skeleton';
-import { formatTicketNumber } from '@drawly/utils';
+import { cn, formatTicketNumber } from '@drawly/utils';
 import { PartyPopper, Ticket } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import {
   usePublicCollaborators,
@@ -20,8 +20,10 @@ import type { PublicTicketFilter } from '../services/ticket-status';
 import { reserveFormSchema, type ReserveFormValues } from '../validators/reserve-form';
 import { Confirmation } from './confirmation';
 import { PublicShell as Shell } from './public-shell';
+import { LotteryProof } from './lottery-proof';
 import { RaffleHeader } from './raffle-header';
 import { ReserveForm } from './reserve-form';
+import { SelectionBar } from './selection-bar';
 import { TicketGrid } from './ticket-grid';
 
 export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element {
@@ -39,7 +41,13 @@ export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element 
   const [filter, setFilter] = useState<PublicTicketFilter>('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
-  const [confirmation, setConfirmation] = useState<PublicReserveResult | null>(null);
+  /** Number highlighted in the grid, waiting for "Reservar" in the selection bar. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const formCardRef = useRef<HTMLDivElement>(null);
+  const [confirmation, setConfirmation] = useState<{
+    result: PublicReserveResult;
+    participantName: string;
+  } | null>(null);
 
   if (raffleQuery.isLoading) {
     return (
@@ -74,7 +82,10 @@ export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element 
     return (
       <Shell>
         <Confirmation
-          result={confirmation}
+          result={confirmation.result}
+          raffle={raffle}
+          participantName={confirmation.participantName}
+          maxNumber={maxNumber}
           onReserveAnother={() => {
             setConfirmation(null);
             setSelected(null);
@@ -97,7 +108,10 @@ export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element 
         },
         collaborator_id: values.collaborator_id,
       },
-      { onSuccess: (result) => setConfirmation(result) },
+      {
+        onSuccess: (result) =>
+          setConfirmation({ result, participantName: values.full_name.trim() }),
+      },
     );
   };
 
@@ -131,6 +145,7 @@ export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element 
               </>
             )}
           </p>
+          <LotteryProof raffle={raffle} maxNumber={maxNumber} />
         </Card>
       </Shell>
     );
@@ -143,37 +158,54 @@ export function PublicRafflePage({ slug }: { slug: string }): React.JSX.Element 
         Solo las boletas <strong>pagadas</strong> participan en el sorteo. Si reservas y no
         completas el pago a tiempo, la boleta se libera automáticamente y no jugará.
       </Alert>
-      <Card className="p-5">
-        {selected === null ? (
-          <TicketGrid
-            tickets={ticketsQuery.data ?? []}
-            maxNumber={maxNumber}
-            loading={ticketsQuery.isLoading}
-            filter={filter}
-            search={search}
-            onFilter={setFilter}
-            onSearch={setSearch}
-            onSelect={(ticketNumber) => {
-              reserve.reset();
-              setSelected(ticketNumber);
-            }}
-          />
-        ) : (
-          <ReserveForm
-            ticketNumber={selected}
-            maxNumber={maxNumber}
-            pending={reserve.isPending}
-            errorMessage={reserveErrorMessage}
-            collaborators={collaboratorsQuery.data ?? []}
-            lockedCollaborator={lockedCollaborator}
-            onSubmit={handleSubmit}
-            onCancel={() => {
-              reserve.reset();
-              setSelected(null);
-            }}
-          />
-        )}
-      </Card>
+      {/* pb-24 keeps the last row of numbers clear of the pinned selection bar. */}
+      <div ref={formCardRef} className={cn('scroll-mt-20', picked !== null && 'pb-24')}>
+        <Card className="p-5">
+          {selected === null ? (
+            <TicketGrid
+              tickets={ticketsQuery.data ?? []}
+              maxNumber={maxNumber}
+              loading={ticketsQuery.isLoading}
+              filter={filter}
+              search={search}
+              onFilter={setFilter}
+              onSearch={setSearch}
+              selectedNumber={picked}
+              onSelect={(ticketNumber) => {
+                reserve.reset();
+                setPicked((current) => (current === ticketNumber ? null : ticketNumber));
+              }}
+            />
+          ) : (
+            <ReserveForm
+              ticketNumber={selected}
+              maxNumber={maxNumber}
+              pending={reserve.isPending}
+              errorMessage={reserveErrorMessage}
+              collaborators={collaboratorsQuery.data ?? []}
+              lockedCollaborator={lockedCollaborator}
+              onSubmit={handleSubmit}
+              onCancel={() => {
+                reserve.reset();
+                setSelected(null);
+              }}
+            />
+          )}
+        </Card>
+      </div>
+      {picked !== null && selected === null && (
+        <SelectionBar
+          ticketNumber={picked}
+          maxNumber={maxNumber}
+          price={raffle.ticket_price}
+          onClear={() => setPicked(null)}
+          onReserve={() => {
+            setSelected(picked);
+            setPicked(null);
+            formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      )}
     </Shell>
   );
 }

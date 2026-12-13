@@ -2,7 +2,11 @@
 
 import type { PublicRaffleView } from '@drawly/api-client';
 import { Card } from '@drawly/ui/Card';
-import { Gift } from 'lucide-react';
+import { formatCurrency } from '@drawly/utils';
+import { Gift, Landmark } from 'lucide-react';
+import Image from 'next/image';
+
+import { ShareRaffle } from './share-raffle';
 
 function Stat({ label, value }: { label: string; value: number }): React.JSX.Element {
   return (
@@ -22,11 +26,15 @@ export function RaffleHeader({ raffle }: { raffle: PublicRaffleView }): React.JS
   return (
     <Card className="flex flex-col gap-5 overflow-hidden">
       {raffle.cover_image ? (
-        <div
-          className="h-52 w-full bg-cover bg-center"
-          style={{ backgroundImage: `url(${raffle.cover_image})` }}
-          role="img"
-          aria-label={raffle.title}
+        <Image
+          // Already resized when uploaded; served from Storage.
+          unoptimized
+          priority
+          src={raffle.cover_image}
+          alt={`Premio: ${raffle.prize}`}
+          width={1600}
+          height={900}
+          className="aspect-video max-h-80 w-full object-cover"
         />
       ) : (
         <div className="bg-primary/10 text-primary flex h-40 w-full items-center justify-center">
@@ -46,7 +54,7 @@ export function RaffleHeader({ raffle }: { raffle: PublicRaffleView }): React.JS
           </div>
           <div>
             <span className="text-text-primary font-medium">Precio por boleta:</span>{' '}
-            {raffle.ticket_price}
+            {formatCurrency(raffle.ticket_price)}
           </div>
           <div>
             <span className="text-text-primary font-medium">Sorteo:</span> {drawDate}
@@ -56,12 +64,27 @@ export function RaffleHeader({ raffle }: { raffle: PublicRaffleView }): React.JS
           </div>
         </dl>
 
-        <div className="grid grid-cols-4 gap-2">
+        {raffle.lottery_name && raffle.lottery_digits !== null && (
+          <div className="border-primary/20 bg-primary/5 flex items-start gap-3 rounded-lg border p-3 text-sm">
+            <Landmark size={18} className="text-primary mt-0.5 shrink-0" aria-hidden="true" />
+            <p className="text-text-secondary">
+              <span className="text-text-primary font-medium">
+                Juega con la {raffle.lottery_name}.
+              </span>{' '}
+              Gana la boleta pagada que coincida con las últimas {raffle.lottery_digits} cifras del
+              premio mayor. Nadie elige el ganador a mano.
+            </p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Total" value={raffle.total_tickets} />
           <Stat label="Disponibles" value={raffle.available_count} />
           <Stat label="Reservadas" value={raffle.reserved_count} />
           <Stat label="Pagadas" value={raffle.paid_count} />
         </div>
+
+        <ShareRaffle raffle={raffle} />
       </div>
     </Card>
   );

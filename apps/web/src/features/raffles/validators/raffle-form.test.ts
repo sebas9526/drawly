@@ -12,6 +12,7 @@ const VALID: CreateRaffleFormValues = {
   draw_date: '2026-12-31T20:00',
   publish_at: '',
   collaborator_ids: [],
+  lottery_name: '',
 };
 
 function errorPaths(values: CreateRaffleFormValues): string[] {
@@ -73,5 +74,21 @@ describe('createRaffleFormSchema', () => {
       'prize',
       'title',
     ]);
+  });
+
+  it('omits a blank lottery and trims a given one', () => {
+    expect(createRaffleFormSchema.parse(VALID).lottery_name).toBeUndefined();
+    expect(
+      createRaffleFormSchema.parse({ ...VALID, lottery_name: '  Lotería de Medellín ' })
+        .lottery_name,
+    ).toBe('Lotería de Medellín');
+  });
+
+  it('requires numbering from 0 and a power-of-ten total to play with a lottery', () => {
+    const lottery = { ...VALID, lottery_name: 'Lotería de Medellín' };
+    expect(errorPaths(lottery)).toEqual([]);
+    expect(errorPaths({ ...lottery, starting_number: '1' })).toEqual(['lottery_name']);
+    expect(errorPaths({ ...lottery, total_tickets: '50' })).toEqual(['lottery_name']);
+    expect(errorPaths({ ...VALID, total_tickets: '50' })).toEqual([]);
   });
 });

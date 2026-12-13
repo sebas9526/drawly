@@ -5,9 +5,6 @@ import { ActionMenu } from '@drawly/ui/ActionMenu';
 import { Alert } from '@drawly/ui/Alert';
 import { Button } from '@drawly/ui/Button';
 import { Card } from '@drawly/ui/Card';
-import { Field } from '@drawly/ui/Field';
-import { Input } from '@drawly/ui/Input';
-import { Modal } from '@drawly/ui/Modal';
 import { ProgressBar } from '@drawly/ui/ProgressBar';
 import { StatusBadge } from '@drawly/ui/StatusBadge';
 import { useDisclosure } from '@drawly/ui/use-disclosure';
@@ -16,22 +13,26 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  ImagePlus,
+  Landmark,
   Pencil,
   Rocket,
   Ticket,
   Trash2,
   Trophy,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
 
 import { ROUTES } from '@drawly/constants';
 
 import { useRaffleTicketCounts } from '@/features/tickets';
 
-import { useGenerateTickets, usePublishRaffle, useRegisterWinner } from '../hooks/use-raffles';
+import { useGenerateTickets, usePublishRaffle } from '../hooks/use-raffles';
 import { formatDrawDate } from '../services/format';
 import { RAFFLE_STATUS_PRESENTATION } from '../services/raffle-status';
+import { CoverModal } from './cover-modal';
+import { WinnerModal } from './winner-modal';
 
 interface RaffleCardProps {
   raffle: RaffleDto;
@@ -48,17 +49,10 @@ export function RaffleCard({
 }: RaffleCardProps): React.JSX.Element {
   const generate = useGenerateTickets();
   const publish = usePublishRaffle();
-  const registerWinner = useRegisterWinner();
   const winnerModal = useDisclosure();
-  const [ticketNumber, setTicketNumber] = useState('');
+  const coverModal = useDisclosure();
   const { data: counts } = useRaffleTicketCounts(raffle.id);
   const actionError = generate.error ?? publish.error;
-
-  const closeWinnerModal = (): void => {
-    winnerModal.close();
-    setTicketNumber('');
-    registerWinner.reset();
-  };
 
   const reserved = counts?.reserved ?? 0;
   const paid = counts?.paid ?? 0;
@@ -77,7 +71,17 @@ export function RaffleCard({
   return (
     <Card className="flex flex-col gap-4 p-5 transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        {raffle.cover_image && (
+          <Image
+            unoptimized
+            src={raffle.cover_image}
+            alt=""
+            width={64}
+            height={64}
+            className="border-border h-16 w-16 shrink-0 rounded-lg border object-cover"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-text-primary truncate text-base font-semibold">{raffle.title}</p>
             <StatusBadge label={presentation.label} tone={presentation.tone} />
@@ -89,6 +93,11 @@ export function RaffleCard({
             )}
           </div>
           <p className="text-text-secondary truncate text-sm">{raffle.prize}</p>
+          {raffle.lottery_name && (
+            <p className="text-text-muted flex items-center gap-1 text-xs">
+              <Landmark size={12} /> Juega con {raffle.lottery_name}
+            </p>
+          )}
           <p className="text-text-muted flex items-center gap-1 text-xs">
             <Calendar size={12} /> Sorteo: {formatDrawDate(raffle.draw_date)}
           </p>
@@ -125,6 +134,11 @@ export function RaffleCard({
               icon: <ExternalLink size={14} />,
               onSelect: () => window.open(ROUTES.PUBLIC_RAFFLE(raffle.public_slug), '_blank'),
               disabled: !canViewPortal,
+            },
+            {
+              label: 'Foto del premio',
+              icon: <ImagePlus size={14} />,
+              onSelect: () => coverModal.open(),
             },
             { label: 'Duplicar', icon: <Copy size={14} />, onSelect: () => onDuplicate(raffle) },
             {
@@ -170,6 +184,16 @@ export function RaffleCard({
             Generar boletas
           </Button>
         )}
+        {!raffle.cover_image && raffle.status !== 'closed' && (
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<ImagePlus size={14} />}
+            onClick={() => coverModal.open()}
+          >
+            Agregar foto
+          </Button>
+        )}
         {canViewPortal && (
           <Link href={ROUTES.PUBLIC_RAFFLE(raffle.public_slug)} target="_blank">
             <Button variant="outline" size="sm" leftIcon={<ExternalLink size={14} />}>
@@ -184,74 +208,8 @@ export function RaffleCard({
         </Link>
       </div>
 
-      <Modal
-        open={winnerModal.isOpen}
-        onClose={closeWinnerModal}
-        closeDisabled={registerWinner.isPending}
-        title="Registrar ganador"
-      >
-        {registerWinner.data ? (
-          registerWinner.data.valid ? (
-            <div className="flex flex-col gap-4">
-              <Alert tone="success">
-                Boleta #{registerWinner.data.ticket_number} confirmada como ganadora. La rifa se
-                cerró.
-              </Alert>
-              <Button onClick={closeWinnerModal}>Cerrar</Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <Alert tone="warning">
-                La boleta #{registerWinner.data.ticket_number} no está pagada, así que no se
-                registró ganador. Puedes intentar con otro número.
-              </Alert>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setTicketNumber('');
-                    registerWinner.reset();
-                  }}
-                >
-                  Intentar otro número
-                </Button>
-                <Button variant="ghost" onClick={closeWinnerModal}>
-                  Cerrar
-                </Button>
-              </div>
-            </div>
-          )
-        ) : (
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const number = Number(ticketNumber);
-              if (!Number.isInteger(number) || number < 0) return;
-              registerWinner.mutate({ id: raffle.id, payload: { ticket_number: number } });
-            }}
-          >
-            <Field label="Número de boleta ganadora">
-              <Input
-                type="number"
-                min={0}
-                value={ticketNumber}
-                onChange={(event) => setTicketNumber(event.target.value)}
-                placeholder="Ej. 42"
-                autoFocus
-              />
-            </Field>
-            {registerWinner.isError && (
-              <Alert tone="danger">
-                {getApiErrorMessage(registerWinner.error, 'No se pudo registrar el ganador.')}
-              </Alert>
-            )}
-            <Button type="submit" loading={registerWinner.isPending} disabled={!ticketNumber}>
-              Confirmar
-            </Button>
-          </form>
-        )}
-      </Modal>
+      <WinnerModal raffle={raffle} open={winnerModal.isOpen} onClose={winnerModal.close} />
+      <CoverModal raffle={raffle} open={coverModal.isOpen} onClose={coverModal.close} />
     </Card>
   );
 }

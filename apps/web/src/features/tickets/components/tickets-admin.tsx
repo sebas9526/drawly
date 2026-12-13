@@ -7,16 +7,20 @@ import { DashboardCard } from '@drawly/ui/DashboardCard';
 import { Loader } from '@drawly/ui/Loader';
 import { SearchInput } from '@drawly/ui/SearchInput';
 import { StatCard } from '@drawly/ui/StatCard';
-import { formatCurrency } from '@drawly/utils';
+import { formatCurrency, formatTicketNumber } from '@drawly/utils';
 import { BadgeCheck, CalendarClock, CircleDollarSign, Ticket } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+
+import { ROUTES } from '@drawly/constants';
 
 import { useRaffleCollaborators } from '@/features/collaborators';
 import { useParticipants } from '@/features/participants';
 import { useGenerateTickets } from '@/features/raffles';
+import { openWhatsApp } from '@/lib/whatsapp';
 
 import { useBulkTicketActions, useTicketActions } from '../hooks/use-ticket-actions';
 import { useTickets } from '../hooks/use-tickets';
+import { buildPaymentReminder } from '../services/payment-reminder';
 import type { TicketStatusFilter } from '../validators/ticket-filters';
 import { BulkActionBar } from './bulk-action-bar';
 import { TicketStatusFilterControl } from './ticket-status-filter';
@@ -38,6 +42,8 @@ interface TicketsAdminProps {
    * boletas" directly instead of only sending the organizer back to the
    * raffle list card to do it. */
   canGenerateTickets: boolean;
+  /** Raffle details quoted in WhatsApp payment reminders. */
+  reminderContext: { raffleTitle: string; publicSlug: string; drawDate: string };
 }
 
 export function TicketsAdmin({
@@ -47,6 +53,7 @@ export function TicketsAdmin({
   ticketPrice,
   raffleIsOpen,
   canGenerateTickets,
+  reminderContext,
 }: TicketsAdminProps): React.JSX.Element {
   const [filter, setFilter] = useState<TicketStatusFilter>('all');
   const [search, setSearch] = useState('');
@@ -258,6 +265,19 @@ export function TicketsAdmin({
               onReserve={(id) => reserve.mutate(id)}
               onCancel={(id) => cancel.mutate(id)}
               onPay={(id) => pay.mutate(id)}
+              onRemind={(ticket, buyer) =>
+                openWhatsApp(
+                  buildPaymentReminder({
+                    participantName: buyer.full_name,
+                    ticketLabel: formatTicketNumber(ticket.number, startingNumber + total - 1),
+                    raffleTitle: reminderContext.raffleTitle,
+                    ticketPrice,
+                    drawDate: reminderContext.drawDate,
+                    publicUrl: `${window.location.origin}${ROUTES.PUBLIC_RAFFLE(reminderContext.publicSlug)}`,
+                  }),
+                  buyer.phone,
+                )
+              }
               onAssignParticipant={(ticketId, participantId) =>
                 assignParticipant.mutate({ ticketId, participantId })
               }

@@ -10,7 +10,7 @@ import { DataTable, type Column } from '@drawly/ui/DataTable';
 import { IconButton } from '@drawly/ui/IconButton';
 import { Switch } from '@drawly/ui/Switch';
 import { Tooltip } from '@drawly/ui/Tooltip';
-import { Check, Copy, Link2, Pencil, Trash2 } from 'lucide-react';
+import { Check, Copy, Link2, MessageCircle, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface CollaboratorTableProps {
@@ -27,6 +27,8 @@ interface CollaboratorTableProps {
   /** Copies the link for one specific raffle (/r/{slug}?ref=) — returns
    * false when that raffle has no public slug yet (e.g. still a draft). */
   onCopyRaffleLink: (collaborator: CollaboratorDto, raffleId: string) => Promise<boolean>;
+  /** Sends the personal link to the collaborator's WhatsApp. */
+  onSendPersonalLink: (collaborator: CollaboratorDto) => void;
 }
 
 export function CollaboratorTable({
@@ -39,6 +41,7 @@ export function CollaboratorTable({
   onDelete,
   onCopyPersonalLink,
   onCopyRaffleLink,
+  onSendPersonalLink,
 }: CollaboratorTableProps): React.JSX.Element {
   const [confirming, setConfirming] = useState<CollaboratorDto | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -125,6 +128,18 @@ export function CollaboratorTable({
               )}
             </IconButton>
           </Tooltip>
+          {c.phone && (
+            <Tooltip label="Enviar link por WhatsApp">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label={`Enviar link personal a ${c.name} por WhatsApp`}
+                onClick={() => onSendPersonalLink(c)}
+              >
+                <MessageCircle size={16} />
+              </IconButton>
+            </Tooltip>
+          )}
           {c.raffle_ids.length > 0 && (
             <ActionMenu
               ariaLabel={`Copiar link de una rifa específica para ${c.name}`}

@@ -22,6 +22,7 @@ import {
 } from '@/features/collaborators/hooks/use-collaborators';
 
 import { useCreateRaffle, useUpdateRaffle } from '../hooks/use-raffles';
+import { LOTTERY_SUGGESTIONS } from '../services/lottery';
 import { createRaffleFormSchema, type CreateRaffleFormValues } from '../validators/raffle-form';
 
 const EMPTY: CreateRaffleFormValues = {
@@ -34,6 +35,7 @@ const EMPTY: CreateRaffleFormValues = {
   draw_date: '',
   publish_at: '',
   collaborator_ids: [],
+  lottery_name: '',
 };
 
 /** Converts an ISO timestamp into the `YYYY-MM-DDTHH:mm` shape `<input type="datetime-local">` expects. */
@@ -55,6 +57,7 @@ function toDefaults(raffle: RaffleDto | null | undefined): CreateRaffleFormValue
     draw_date: toDatetimeLocal(raffle.draw_date),
     publish_at: raffle.publish_at ? toDatetimeLocal(raffle.publish_at) : '',
     collaborator_ids: [],
+    lottery_name: raffle.lottery_name ?? '',
   };
 }
 
@@ -72,7 +75,14 @@ export function RaffleForm({
   onDone,
   onPendingChange,
 }: RaffleFormProps): React.JSX.Element {
-  const { register, handleSubmit, control, setValue } = useForm<CreateRaffleFormValues>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    setError,
+    formState: { errors },
+  } = useForm<CreateRaffleFormValues>({
     defaultValues: toDefaults(raffle),
   });
   const { data: collaborators } = useCollaborators();
@@ -101,8 +111,12 @@ export function RaffleForm({
 
   const onSubmit = handleSubmit((values) => {
     const parsed = createRaffleFormSchema.safeParse(values);
-    if (!parsed.success) return;
-    const { collaborator_ids } = parsed.data;
+    if (!parsed.success) {
+      const lotteryIssue = parsed.error.issues.find((issue) => issue.path[0] === 'lottery_name');
+      if (lotteryIssue) setError('lottery_name', { message: lotteryIssue.message });
+      return;
+    }
+    const { collaborator_ids, lottery_name } = parsed.data;
 
     if (raffle) {
       // starting_number is immutable once the raffle exists — never send it on update.
@@ -119,6 +133,8 @@ export function RaffleForm({
             total_tickets,
             draw_date,
             publish_at,
+            // '' removes a lottery the organizer cleared.
+            lottery_name: lottery_name ?? '',
           },
         },
         {
@@ -151,6 +167,7 @@ export function RaffleForm({
           starting_number,
           draw_date,
           publish_at,
+          lottery_name,
         },
         {
           onSuccess: (createdRaffle) => {
@@ -220,6 +237,29 @@ export function RaffleForm({
             hint="Si la defines, la rifa se publica sola ese día (necesita boletas ya generadas). Vacío = publicas tú manualmente."
           >
             <Input id="publish_at" type="datetime-local" {...register('publish_at')} />
+          </Field>
+        </div>
+
+        <div className="mt-4">
+          <Field
+            label="Juega con lotería (opcional)"
+            htmlFor="lottery_name"
+            error={errors.lottery_name?.message}
+            hint="Da confianza: el ganador serán las últimas cifras del premio mayor de esa lotería. Requiere numeración desde 0 y 10, 100, 1000… boletas."
+          >
+            <Input
+              id="lottery_name"
+              list="lottery-suggestions"
+              placeholder="Ej. Lotería de Medellín"
+              autoComplete="off"
+              maxLength={100}
+              {...register('lottery_name')}
+            />
+            <datalist id="lottery-suggestions">
+              {LOTTERY_SUGGESTIONS.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </Field>
         </div>
 
