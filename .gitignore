@@ -53,3 +53,9 @@ Thumbs.db
 
 # stray sandbox test file (cannot be deleted from mount)
 _deltest.txt
+
+# One-off Neon -> Supabase migration credentials (scripts/migrate-neon-to-supabase.sh)
+.env.migration
+
+# graphify knowledge-graph cache
+graphify-out/

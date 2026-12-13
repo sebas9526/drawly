@@ -34,10 +34,6 @@
     ],
     "**/*.{ts,tsx,js,jsx,json,md,yml,yaml}": [
       "prettier --write"
-    ],
-    "apps/api/**/*.py": [
-      "uv run --project apps/api ruff check --fix",
-      "uv run --project apps/api black"
     ]
   }
 }
