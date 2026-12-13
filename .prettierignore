@@ -15,3 +15,6 @@ packages/api-client/src/types/database.ts
 supabase/.temp/
 supabase/.branches/
 graphify-out/
+
+# Hand-tuned email HTML (inline styles, tables)
+supabase/templates/

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Restablece tu contraseña de Drawly</title>
+    <!--
+      Supabase Auth "Reset password" template. Variables: {{ .ConfirmationURL }},
+      {{ .Email }}, {{ .SiteURL }}. Colors are Drawly design tokens
+      (docs/05-design-system/COLORS.md): primary #5B3FDB, background stone-50,
+      text stone-900 / stone-600 / stone-500, border stone-200.
+      Email clients need inline styles and tables; keep it that way.
+    -->
+    <style>
+      @media (max-width: 600px) {
+        .container { width: 100% !important; }
+        .card { padding: 32px 24px !important; }
+        .button a { display: block !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background-color:#FAFAF9;-webkit-text-size-adjust:100%;">
+    <!-- Inbox preview text -->
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#FAFAF9;">
+      Crea una contraseña nueva para tu cuenta de Drawly. El enlace vence en 1 hora.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAFAF9;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" class="container" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;">
+            <!-- Brand -->
+            <tr>
+              <td align="center" style="padding-bottom:24px;">
+                <img src="{{ .SiteURL }}/email/logo.png" width="48" height="48" alt="" style="display:block;border:0;outline:none;width:48px;height:48px;border-radius:16px;" />
+                <div style="margin-top:12px;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.3px;color:#1C1917;">
+                  Drawly
+                </div>
+              </td>
+            </tr>
+
+            <!-- Card -->
+            <tr>
+              <td class="card" style="background-color:#FFFFFF;border:1px solid #E7E5E4;border-radius:16px;padding:40px;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+                <h1 style="margin:0 0 12px;font-size:22px;line-height:30px;font-weight:600;color:#1C1917;">
+                  Restablece tu contraseña
+                </h1>
+                <p style="margin:0 0 8px;font-size:15px;line-height:24px;color:#57534E;">
+                  Recibimos una solicitud para cambiar la contraseña de tu cuenta de Drawly
+                  <strong style="color:#1C1917;font-weight:600;">{{ .Email }}</strong>.
+                </p>
+                <p style="margin:0 0 28px;font-size:15px;line-height:24px;color:#57534E;">
+                  Haz clic en el botón para crear una contraseña nueva.
+                </p>
+
+                <!-- Button -->
+                <table role="presentation" class="button" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
+                  <tr>
+                    <td align="center" bgcolor="#5B3FDB" style="border-radius:10px;background-color:#5B3FDB;">
+                      <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:10px;">
+                        Crear contraseña nueva
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <!-- Security note -->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
+                  <tr>
+                    <td style="background-color:#F2F1FD;border-radius:10px;padding:14px 16px;font-size:13px;line-height:20px;color:#4A30C2;">
+                      Por seguridad, el enlace vence en <strong>1 hora</strong> y solo funciona una vez.
+                      Ábrelo en el mismo navegador donde lo pediste.
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:0 0 6px;font-size:13px;line-height:20px;color:#78716C;">
+                  ¿El botón no funciona? Copia y pega este enlace en tu navegador:
+                </p>
+                <p style="margin:0 0 28px;font-size:13px;line-height:20px;word-break:break-all;">
+                  <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#5B3FDB;text-decoration:underline;">{{ .ConfirmationURL }}</a>
+                </p>
+
+                <hr style="border:none;border-top:1px solid #E7E5E4;margin:0 0 20px;" />
+
+                <p style="margin:0;font-size:13px;line-height:20px;color:#78716C;">
+                  ¿No fuiste tú? Ignora este correo: tu contraseña seguirá siendo la misma.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td align="center" style="padding-top:24px;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#78716C;">
+                Drawly · Gestión de rifas, simple y profesional
+                <br />
+                Recibes este correo porque se pidió restablecer la contraseña de esta cuenta.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -243,6 +243,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Drawly branded templates. Hosted project: paste the same HTML and subject in
+# Authentication > Emails > Templates (see docs/deployment/DEPLOYMENT.md).
+[auth.email.template.recovery]
+subject = "Restablece tu contraseña de Drawly"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

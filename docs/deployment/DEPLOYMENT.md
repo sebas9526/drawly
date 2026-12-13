@@ -40,6 +40,8 @@ pnpm --filter @drawly/api-client gen:types
 | Minimum password length | 8 | same rule as the register form |
 | URL Configuration → Site URL | `https://<your-app>.vercel.app` | links in auth emails (password reset) |
 | URL Configuration → Redirect URLs | `https://<your-app>.vercel.app/**` (plus preview URLs if used) | recovery link returns to `/reset-password` |
+| Emails → Templates → Reset password | subject `Restablece tu contraseña de Drawly`, body = `supabase/templates/recovery.html` | branded Spanish email; the logo loads from `{{ .SiteURL }}/email/logo.png`, so set the Site URL first |
+| Emails → SMTP Settings (recommended) | a custom SMTP provider | the built-in mailer sends at most 2 emails per hour per project |
 
 ### Plan
 
