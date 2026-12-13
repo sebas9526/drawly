@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { ROUTES } from '@drawly/constants';
 import { useLocalStorage } from '@drawly/hooks';
+import { Alert } from '@drawly/ui/Alert';
 import { Avatar } from '@drawly/ui/Avatar';
 import { Badge } from '@drawly/ui/Badge';
 import { Breadcrumb, type BreadcrumbItem } from '@drawly/ui/Breadcrumb';
@@ -215,6 +216,11 @@ function AppShellInner({ breadcrumbs, children }: AppShellProps): React.JSX.Elem
 
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+            <Alert tone="info" title="Cada organizador gestiona sus rifas">
+              Mientras terminamos la plataforma, cada organizador es responsable de sus rifas: el
+              cobro de las boletas, la entrega del premio y la comunicación con los compradores. Los
+              pagos en línea dentro de Drawly llegarán más adelante.
+            </Alert>
             {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} />}
             {children}
           </div>

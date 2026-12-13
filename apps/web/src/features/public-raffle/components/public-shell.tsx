@@ -1,5 +1,6 @@
 'use client';
 
+import { Alert } from '@drawly/ui/Alert';
 import { ThemeToggle } from '@drawly/ui/ThemeToggle';
 import { Ticket } from 'lucide-react';
 
@@ -19,7 +20,14 @@ export function PublicShell({ children }: { children: React.ReactNode }): React.
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">{children}</main>
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+        <Alert tone="info" title="El pago se acuerda con el organizador">
+          Cada rifa es organizada y administrada por su organizador, que es el responsable del cobro
+          y de la entrega del premio. Por ahora el pago se hace directamente con él; los pagos en
+          línea dentro de Drawly llegarán más adelante.
+        </Alert>
+        {children}
+      </main>
     </div>
   );
 }
