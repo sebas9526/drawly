@@ -22,10 +22,8 @@ Status
 
 - Docker
 - PostgreSQL
-- FastAPI
+- Supabase (replaced FastAPI + SQLModel + Alembic, see ADR-005)
 - Next.js
-- SQLModel
-- Alembic
 - CI/CD
 
 ---

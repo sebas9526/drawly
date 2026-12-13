@@ -2,62 +2,53 @@
 
 Goals
 
-Fast searches
-
-Fast filtering
-
-Fast joins
-
-Fast ordering
+Fast owner-scoped reads (RLS filters every query by `owner_id`), fast filtering, joins and ordering, and cheap cron sweeps.
 
 ---
 
-Indexes
+Indexes (see `supabase/migrations/20261213000001_schema.sql`)
 
 raffles
 
-organization_id
-
-status
-
-draw_date
-
-public_slug
+- `owner_id`, `organization_id`, `status`, `created_at`
+- `ux_raffles_public_slug_live` — UNIQUE `public_slug` WHERE `deleted_at IS NULL`
+- `ix_raffles_publish_at_draft` — `publish_at` WHERE draft, scheduled and live (scheduled-publish sweep)
 
 participants
 
-phone
+- `owner_id`, `email`, `document`, `created_at`
+- `ux_participants_owner_phone_live` — UNIQUE `(owner_id, phone)` WHERE `deleted_at IS NULL`
 
-email
+collaborators
+
+- `owner_id`, `user_id`, `email`, `is_active`
+
+collaborator_raffles
+
+- `collaborator_id`, `raffle_id`
+- `ux_collaborator_raffles_pair_live` — UNIQUE `(collaborator_id, raffle_id)` WHERE `deleted_at IS NULL`
 
 tickets
 
-raffle_id
+- `uq_ticket_raffle_number` — UNIQUE `(raffle_id, number)`
+- `(raffle_id, status)` — per-raffle counts and availability
+- `owner_id`, `participant_id`, `collaborator_id`, `status`, `reserved_at`
+- `ix_tickets_expiring` — `expires_at` WHERE reserved and live (reservation-expiry sweep)
 
-participant_id
+rate_limits
 
-number
+- PK `(bucket, client_key, window_start)`
 
-status
+---
 
-Composite
+Rules
 
-UNIQUE
-
-(raffle_id, number)
+- Every foreign key is indexed.
+- Uniqueness that must ignore soft-deleted rows uses a partial unique index on `deleted_at IS NULL`.
+- Sweeps get a partial index matching their `WHERE` clause.
 
 ---
 
 Future
 
-GIN indexes
-
-Full text search
-
-Partial indexes
-
-Materialized views
-
-Partitioning
-
-Read replicas
+GIN / full text search, materialized views for analytics, partitioning of `tickets`, read replicas.

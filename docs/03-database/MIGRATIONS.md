@@ -2,42 +2,67 @@
 
 Migration tool
 
-Alembic
+Supabase CLI. Migrations are plain SQL files in `supabase/migrations/`, named `<timestamp>_<description>.sql` and applied in order.
 
 ---
 
 Rules
 
-Never modify an existing migration.
+Never modify a migration that has been applied to the cloud project.
 
 Always create a new migration.
 
-Every migration must be reversible.
+Never change an existing RPC's signature in place: add a new function or a new optional (defaulted) parameter (see `docs/04-api/VERSIONING.md`).
 
-Every migration must be reviewed before production.
+Every new function: `set search_path = ''`, explicit `grant execute` (functions are not executable by `anon`/`authenticated` by default), helpers in schema `private`.
 
-Migration names
+Every new table: RLS enabled and its policies in the same migration.
 
-create_organizations_table
+Every migration must be covered by pgTAP tests (`supabase/tests`) and reviewed before production.
 
-create_raffles_table
+---
 
-create_participants_table
+Current migrations
 
-create_tickets_table
+| File | Contents |
+| --- | --- |
+| `20261213000001_schema.sql` | tables, enums, indexes, triggers |
+| `20261213000002_rls.sql` | RLS policies and grants |
+| `20261213000003_helpers.sql` | `private` helpers |
+| `20261213000004_raffles_tickets.sql` | raffle and ticket RPCs |
+| `20261213000005_participants_collaborators.sql` | participant and collaborator RPCs |
+| `20261213000006_public.sql` | public portal RPCs |
+| `20261213000007_dashboard_analytics.sql` | dashboard and analytics RPCs |
+| `20261213000008_sweeps.sql` | pg_cron jobs |
+| `20261213000009_auth_health.sql` | `get_me`, `health` |
+| `20261213000010_function_privileges.sql` | final `EXECUTE` grants |
+| `20261213000011_winner_ticket_index.sql` | partial index covering the `raffles.winner_ticket_id` FK |
+| `20261213000012_participant_phone_lock.sql` | phone uniqueness via transaction lock (keeps imported duplicates) |
 
-add_ticket_price
+---
 
-add_public_slug
+Commands
 
-Example
+Create
 
-alembic revision --autogenerate -m "create raffles table"
+supabase migration new add_raffle_cover
 
-Apply
+Apply locally (recreates the local database and runs every migration)
 
-alembic upgrade head
+supabase db reset
+
+Test
+
+supabase test db
+
+Regenerate client types
+
+pnpm --filter @drawly/api-client gen:types
+
+Apply to the cloud project
+
+supabase db push
 
 Rollback
 
-alembic downgrade -1
+There are no down migrations: fix forward with a new migration.

@@ -52,15 +52,17 @@ Frontend
 
 Backend
 
-- FastAPI
-- SQLModel
-- PostgreSQL
-- Alembic
-- Pydantic v2
+- Supabase (PostgreSQL, Auth, PostgREST, pg_cron)
+- Business rules as PL/pgSQL functions (RPC)
+- Row Level Security on every table
+- Supabase CLI migrations (supabase/migrations)
+- pgTAP tests (supabase/tests)
 
 Infrastructure
 
-- Docker
+- Supabase (hosted project "drawly")
+- Vercel (web)
+- Docker (local Supabase stack)
 - Turborepo
 - pnpm
 
@@ -84,9 +86,13 @@ Modules communicate through services only.
 
 apps/
 
-api/
-
 web/
+
+supabase/
+
+migrations/
+
+tests/
 
 packages/
 
@@ -106,39 +112,20 @@ tsconfig/
 
 # Backend Structure
 
-Each module must contain
+The backend is the database. Each module (raffles, tickets, participants,
+collaborators, public, analytics) owns its migration file in
+supabase/migrations and its pgTAP tests in supabase/tests.
 
-routers/
+Tables: RLS enabled, authenticated users may only SELECT their own rows.
 
-schemas/
+Writes: only through SECURITY DEFINER functions in schema public that check
+ownership, lock rows (FOR UPDATE) and enforce the business rules.
 
-models/
+Internal helpers live in schema private (never exposed by the API).
 
-services/
+anon may only execute the public portal functions.
 
-repositories/
-
-dependencies/
-
-exceptions/
-
-validators/
-
-tests/
-
-Example
-
-raffles/
-
-routers/
-
-services/
-
-repositories/
-
-models/
-
-schemas/
+Never change an applied migration: add a new one.
 
 ---
 
@@ -200,29 +187,27 @@ Avoid type assertions.
 
 ---
 
-# Python
+# SQL
 
-PEP8
+Explicit search_path on every function.
 
-Type hints everywhere.
+Small functions; shared logic in schema private.
 
-Small functions.
+Raise business errors with errcode 'PT<http status>' and a user-facing message.
 
-Dependency Injection.
+Never build SQL with string concatenation of user input.
 
 ---
 
 # API
 
-Always RESTful.
+Apps talk to the backend only through @drawly/api-client.
 
-Versioned.
+The contract is the RPC signatures plus the api-client DTOs.
 
-/api/v1/
+Never break existing contracts: add new functions or optional parameters, never change one in place.
 
-Never break existing contracts.
-
-Always document endpoints.
+Always document functions (docs/04-api).
 
 ---
 
@@ -230,7 +215,7 @@ Always document endpoints.
 
 Backend
 
-Pydantic
+Database functions and CHECK constraints
 
 Frontend
 
@@ -258,21 +243,11 @@ Never write raw SQL unless necessary.
 
 # Error Handling
 
-Always return
+Database functions raise SQLSTATE 'PT<http status>' with a user-facing message.
 
-{
-  "success": true,
-  "message": "",
-  "data": {}
-}
+@drawly/api-client maps every backend error to ApiError(message, status).
 
-Errors
-
-{
-  "success": false,
-  "message": "",
-  "errors": []
-}
+Unknown database errors map to a generic message: internal details never reach the UI.
 
 ---
 
@@ -280,7 +255,7 @@ Errors
 
 Every service must have tests.
 
-Every endpoint must have tests.
+Every database function must have pgTAP tests.
 
 Every bug fix requires a regression test.
 
@@ -402,7 +377,7 @@ Never skip validation.
 
 Never mix business logic with UI.
 
-Never place database logic inside routers.
+Never write to tables directly from the frontend: always a database function.
 
 Never create huge components.
 

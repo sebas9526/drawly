@@ -1,37 +1,34 @@
 # API Response Format
 
-Every endpoint must return a standardized response.
+There is no response envelope on the wire. Database functions return their DTO as `jsonb`, and `@drawly/api-client` returns it typed (DTOs in `packages/api-client/src/dto`).
 
-Success
+Success (e.g. `create_raffle`)
 
-{
-  "success": true,
-  "message": "Raffle created successfully.",
-  "data": {}
-}
+```json
+{ "id": "…", "title": "…", "status": "draft", "public_slug": "…" }
+```
 
-Error
-
-{
-  "success": false,
-  "message": "Validation failed.",
-  "errors": [
-    {
-      "field": "title",
-      "message": "Title is required."
-    }
-  ]
-}
+Deletes return `{ "deleted": true }`; the client resolves `void`.
 
 Pagination
 
+Paginated functions return
+
+```json
+{ "items": [], "total": 320 }
+```
+
+and the client returns `PaginatedResult<T>`:
+
+```json
 {
-  "success": true,
   "data": [],
-  "pagination": {
-    "page": 1,
-    "page_size": 20,
-    "total": 320,
-    "total_pages": 16
-  }
+  "pagination": { "page": 1, "page_size": 20, "total": 320, "total_pages": 16 }
 }
+```
+
+Table reads (`raffles`, `tickets`) produce the same `PaginatedResult` from PostgREST's exact count.
+
+Error
+
+The client throws `ApiError(message, status)`; see `ERROR_HANDLING.md`.

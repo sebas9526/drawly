@@ -1,96 +1,77 @@
 # Authentication
 
-Authentication is now implemented. Drawly is a multi-tenant SaaS: every user
-(organizer) signs in and only ever sees their own raffles, tickets and
-participants.
+Drawly is a multi-tenant SaaS: every user (organizer) signs in and only ever sees their own raffles, tickets, participants and collaborators. Authentication is provided by **Supabase Auth**.
 
 ## Overview
 
-- **Password hashing:** Argon2 (`argon2-cffi`). Passwords are never stored in
-  plain text; only the Argon2 hash is persisted in `users.password_hash`.
-- **Session token:** a signed JWT (HS256, `PyJWT`) whose `sub` claim is the
-  user id.
-- **Transport:** the JWT is delivered in an **httpOnly cookie** (`drawly_access`),
-  not in a JS-readable store. This protects the token from XSS. The cookie is
-  `SameSite=Lax`; set `AUTH_COOKIE_SECURE=true` behind HTTPS in production.
-- **Cross-origin:** the web app sends `credentials: 'include'` so the cookie
-  travels with API requests when web and API run on different origins/ports.
-
-For backwards compatibility the API also accepts `Authorization: Bearer <token>`
-if the cookie is absent (useful for scripts and future mobile clients).
+- **Method:** email + password (Supabase Auth). Minimum password length: 8. Passwords are hashed and stored by Supabase in `auth.users`; Drawly never handles a hash.
+- **Migrated users** kept their UUID and their argon2id hash from the previous backend; Supabase Auth verifies argon2id, so they sign in with the same password.
+- **Profile:** a `public.profiles` row is created by the `on_auth_user_created` trigger on sign-up, with `full_name` from the sign-up metadata.
+- **Session:** a Supabase access token (JWT) + refresh token, stored in **cookies** by the `@supabase/ssr` browser client (`apps/web/src/lib/supabase.ts`) and refreshed automatically. Every PostgREST request carries the token, so the database sees the caller as role `authenticated` with `auth.uid()` = user id.
+- **Rate limiting:** sign-in and sign-up are rate-limited by Supabase Auth.
 
 ## Flow
 
 ```
-Register / Login  ──▶  API validates + sets httpOnly cookie (drawly_access)
+Register / Login ──▶ Supabase Auth ──▶ session stored in cookies (@supabase/ssr)
         │
         ▼
-Browser stores cookie (not accessible to JS)
+api-client calls get_me() ──▶ AuthUser
         │
         ▼
-Every request ──▶ get_current_user reads the cookie ──▶ resolves the User
-        │                                   │
-        │                                   └─▶ missing/invalid ⇒ 401
+Every request carries the JWT ──▶ PostgREST runs as `authenticated`
+        │                               │
+        │                               └─▶ no/expired session ⇒ 401
         ▼
-Owner-scoped use cases ⇒ only the caller's data is returned
+RLS + function ownership checks ⇒ only the caller's data
 ```
 
-## Endpoints
+## Client API (`@drawly/api-client` → `auth`)
 
-Base path: `/api/v1/auth`.
+| Method | Backend | Errors |
+| --- | --- | --- |
+| `register({ full_name, email, password })` | `auth.signUp` (email lowercased, `full_name` in metadata), then `get_me` | `409` email taken, `422` weak password / invalid data, `429` |
+| `login({ email, password })` | `auth.signInWithPassword`, then `get_me` | `401` invalid credentials, `429` |
+| `logout()` | `auth.signOut` | — |
+| `me()` | `get_me()` RPC | `401` without session |
+| `requestPasswordReset(email, redirectTo)` | `auth.resetPasswordForEmail` (same answer whether or not the email exists) | `429` |
+| `startPasswordRecovery(params)` | `?code=` → `exchangeCodeForSession` (skipped if the browser client already did it); `#access_token` → `setSession` | `401` link invalid / expired |
+| `updatePassword(password)` | `auth.updateUser({ password })`, then `get_me` | `422` weak or same password, `401` session expired |
 
-| Method | Path        | Auth        | Description                                   |
-| ------ | ----------- | ----------- | --------------------------------------------- |
-| POST   | `/register` | Public      | Create an account; sets the session cookie.   |
-| POST   | `/login`    | Public      | Verify credentials; sets the session cookie.  |
-| POST   | `/logout`   | Public      | Clears the session cookie.                    |
-| GET    | `/me`       | Cookie/JWT  | Returns the authenticated user.               |
+### Password recovery (web)
 
-All responses use the standard envelope (`success`, `message`, `data`). The
-password hash is never serialized in any response.
+1. `/forgot-password` asks for the email and calls `requestPasswordReset` with `redirectTo = <origin>/reset-password`.
+2. The email link verifies the token at Supabase Auth and comes back to `/reset-password?code=…` (PKCE).
+   Recovery emails sent from the Supabase dashboard use the implicit flow and land on the Site URL as
+   `/#access_token=…&type=recovery`; `RecoveryLinkRedirect` (mounted in `providers.tsx`) forwards them to
+   `/reset-password` keeping the fragment.
+3. `/reset-password` opens the recovery session, strips the tokens from the address bar, and lets the user
+   set the new password (min. 8). Used or expired links (`#error=…&error_code=otp_expired`) show "Enlace no válido".
 
-### Register / Login request
+The redirect URL must be allowed in Auth → URL Configuration (`additional_redirect_urls` locally).
 
-```json
-{ "full_name": "María Pérez", "email": "maria@example.com", "password": "at-least-8-chars" }
-```
+`get_me()` returns `{ id, full_name, email, avatar_url, email_verified_at, created_at }`. Supabase Auth error codes are mapped to these statuses in `packages/api-client/src/endpoints/auth.ts`.
 
-`login` omits `full_name`. Errors: `409` (email already registered on register),
-`401` (invalid credentials on login).
+`createDrawlyApiClient({ supabase, onUnauthorized? })` calls `onUnauthorized` whenever the backend answers 401.
 
 ## Route protection & data isolation
 
-Every private router (`/raffles`, `/tickets`, `/participants`, `/dashboard`)
-depends on `get_current_user`; an unauthenticated request returns `401`.
+In the web app, `RequireAuth` / `RedirectAuthenticated` (`apps/web/src/features/auth/components`) guard the private and auth pages. That is UX only; the real enforcement is in the database:
 
-Ownership is enforced in the **backend**, never trusted from the client:
-
-- `users` owns `raffles`, `participants` and `tickets` via a nullable
-  `owner_id` FK (denormalized onto tickets so ticket queries stay owner-scoped
-  without a join).
-- Admin use cases are constructed with the caller's `owner_id`; every read and
-  mutation is filtered by it. Fetching another user's resource by id returns
-  `404` (existence is not leaked).
-- The public reservation portal stays unauthenticated, but a participant created
-  through it is filed under the **raffle owner**, and generated tickets inherit
-  the raffle's `owner_id`.
+- RLS on every table: `authenticated` may only `SELECT` rows where `owner_id = auth.uid()`. There are no write policies.
+- Every write is a `SECURITY DEFINER` function that calls `private.require_uid()` (401 without session) and checks ownership. Another organizer's id returns `404` (existence is not leaked).
+- `anon` cannot read any table; it may only execute the public portal functions and `health`.
+- A participant created through the public portal is filed under the **raffle owner**; generated tickets inherit the raffle's `owner_id`.
 
 ## Configuration
 
-Environment variables (see `apps/api/app/core/config.py`):
+| Where | Setting |
+| --- | --- |
+| `apps/web/.env` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public by design) |
+| `supabase/config.toml` (local) / Supabase dashboard (cloud) | sign-up enabled, email confirmations, JWT expiry, password length, auth rate limits |
 
-| Variable              | Default                | Notes                                  |
-| --------------------- | ---------------------- | -------------------------------------- |
-| `JWT_SECRET`          | dev-only placeholder   | **Must** be overridden in production.  |
-| `JWT_ALGORITHM`       | `HS256`                |                                        |
-| `JWT_EXPIRES_MINUTES` | `10080` (7 days)       | Session lifetime.                      |
-| `AUTH_COOKIE_NAME`    | `drawly_access`        |                                        |
-| `AUTH_COOKIE_SECURE`  | `false`                | Set `true` behind HTTPS.               |
-| `AUTH_COOKIE_SAMESITE`| `lax`                  | `lax` \| `strict` \| `none`.           |
+No auth secret lives in the repository or the web app.
 
 ## Not yet included
 
-Password recovery (`/forgot-password`, `/reset-password`), email verification,
-social login, and roles/permissions (Owner, Administrator, Seller, Viewer)
-remain future work. The `email_verified_at` column already exists for the
-verification flow.
+Password recovery, email verification flow, social login, and roles/permissions (Owner, Administrator, Seller, Viewer). Supabase Auth supports the first three; `collaborators.user_id` is reserved for collaborator logins.

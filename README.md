@@ -89,19 +89,14 @@ drawly/
 
 ## Backend
 
-- FastAPI
-- Python
-- SQLModel
-- Alembic
-
-## Database
-
-- PostgreSQL
+- Supabase: PostgreSQL, Auth, PostgREST, pg_cron
+- Business rules as PL/pgSQL functions, Row Level Security
+- pgTAP tests
 
 ## Infrastructure
 
-- Docker
-- Docker Compose
+- Vercel (web) + Supabase (project `drawly`) — see `docs/deployment/DEPLOYMENT.md`
+- Docker (local Supabase stack)
 
 ---
 
@@ -110,45 +105,30 @@ drawly/
 ## Prerequisites
 
 - [pnpm](https://pnpm.io) (version pinned in `package.json#packageManager`)
-- [uv](https://docs.astral.sh/uv/) for the Python backend
-- [Docker](https://www.docker.com/) + Docker Compose for the full local stack
+- [Docker](https://www.docker.com/) (runs the local Supabase stack)
+- [Supabase CLI](https://supabase.com/docs/guides/local-development)
 
-## Option A — Docker Compose (recommended)
-
-```bash
-cp .env.example .env
-docker compose up -d
-```
-
-- Web: http://localhost:3000
-- API: http://localhost:8000 (health check at `/health`)
-- pgAdmin: http://localhost:5050
-
-## Option B — Run apps directly
+## Run locally
 
 ```bash
 pnpm install
-pnpm dev             # runs apps/web via Turborepo
-
-cd apps/api
-uv sync
-cp .env.example .env # point DATABASE_URL at a running Postgres
-uv run uvicorn app.main:app --reload
+supabase start                       # Postgres + Auth + API on :54321, applies all migrations
+cp apps/web/.env.example apps/web/.env.local
+# paste the "Publishable key" from `supabase status` into NEXT_PUBLIC_SUPABASE_ANON_KEY
+pnpm dev                             # http://localhost:3000
 ```
 
 ## Common commands
 
 ```bash
-pnpm lint            # eslint across web + shared packages
-pnpm typecheck        # tsc --noEmit across web + shared packages
+pnpm lint             # eslint
+pnpm typecheck        # tsc --noEmit
 pnpm format:check     # prettier --check .
-pnpm test             # vitest (web) + pytest (api)
+pnpm test             # vitest (web + packages)
 
-cd apps/api
-uv run ruff check .   # lint
-uv run black --check . # format check
-uv run mypy .          # typecheck
-uv run pytest           # test
+supabase db reset     # recreate the local database from supabase/migrations
+supabase test db      # pgTAP tests of the database functions
+pnpm --filter @drawly/api-client gen:types   # regenerate DB types after a migration
 ```
 
 Conventional Commits are enforced locally via Husky + commitlint (see `docs/07-development/COMMIT_CONVENTION.md`).

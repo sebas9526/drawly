@@ -1,77 +1,48 @@
-# Auth & Multi-tenancy — Setup / Upgrade Guide
+# Auth & Multi-tenancy — Setup
 
-What you need to install, create, and run to bring the auth + per-user data
-isolation sprint online.
+Authentication is Supabase Auth (email + password); per-user data isolation is
+Row Level Security. See ADR-005.
 
-## 1. New backend dependencies
-
-Added to `apps/api/pyproject.toml`:
-
-- `argon2-cffi>=23.1,<24` — password hashing.
-- `pyjwt>=2.10,<3` — signing/verifying the session JWT.
-
-The API `Dockerfile` runs a non-frozen `uv sync`, so a plain rebuild installs
-them:
+## Local
 
 ```bash
-docker compose build api
-# or, locally, inside apps/api:
-uv sync
+supabase start          # Postgres + Auth + PostgREST in Docker
+pnpm dev                # apps/web on http://localhost:3000
 ```
 
-(If you keep a committed `uv.lock`, run `uv lock` once on a machine with Python
-3.12 to pin the two new packages.)
+`apps/web/.env.local` (gitignored):
 
-No new frontend npm packages — the web app reuses existing libraries
-(react-hook-form, zod, TanStack Query, lucide-react, `@drawly/ui`).
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | "Publishable key" from `supabase status` |
 
-## 2. New database objects — run the migration
+Local auth settings live in `supabase/config.toml` (email confirmations off,
+minimum password length 8). Emails sent locally (password reset) can be read
+in the Mailpit/Inbucket UI that `supabase status` lists.
 
-Migration `0004_users_and_ownership` creates the `users` table and adds a
-nullable, indexed `owner_id` FK to `raffles`, `participants` and `tickets`.
+## How it works
 
-```bash
-docker compose exec api uv run alembic upgrade head
-```
+- Register / login / logout go through `api.auth.*` (`@drawly/api-client`),
+  which calls `supabase.auth.signUp / signInWithPassword / signOut`. The web
+  keeps the session in cookies through `@supabase/ssr`
+  (`apps/web/src/lib/supabase.ts`).
+- On sign-up a trigger creates the user's `profiles` row (full name).
+- `api.auth.me()` returns the signed-in user (`get_me` function) or a 401.
+- Every owned table has `owner_id = auth.uid()` RLS read policies; all writes
+  go through database functions that check ownership. Anonymous visitors can
+  only call the public portal functions.
 
-It is additive and safe on an existing DB: `owner_id` is nullable, so old rows
-stay valid. New rows always carry an owner.
+## Production
 
-## 3. Environment variables
+Auth settings for the hosted project are listed in
+`docs/deployment/DEPLOYMENT.md` (section 1). Users migrated from the old
+backend kept their id and password (argon2id hashes are verified by Supabase
+Auth).
 
-Set these on the API (see `apps/api/app/core/config.py`):
+Password recovery needs, in Authentication → URL Configuration:
 
-| Variable              | Required?          | Notes                                   |
-| --------------------- | ------------------ | --------------------------------------- |
-| `JWT_SECRET`          | **Yes in prod**    | Long random string (≥ 32 bytes).        |
-| `AUTH_COOKIE_SECURE`  | Prod (HTTPS)       | `true` behind HTTPS.                    |
-| `AUTH_COOKIE_SAMESITE`| Optional           | `lax` (default) / `strict` / `none`.    |
-| `JWT_EXPIRES_MINUTES` | Optional           | Session lifetime (default 7 days).      |
-| `BACKEND_CORS_ORIGINS`| Yes                | Must list the web origin exactly (not `*`) — cookies require credentialed CORS, already enabled. |
+- **Site URL**: the production web origin (e.g. `https://<app>.vercel.app`).
+- **Redirect URLs**: `https://<app>.vercel.app/**` and `http://localhost:3000/**`.
 
-Web app:
-
-| Variable             | Notes                                             |
-| -------------------- | ------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`| API origin, e.g. `http://localhost:8000`.         |
-
-## 4. Rebuild & run
-
-```bash
-docker compose up --build
-docker compose exec api uv run alembic upgrade head   # if not auto-applied
-```
-
-Then:
-
-1. Open the web app → you land on the **public landing page** (`/`).
-2. Go to **Crear cuenta** (`/register`) → you're signed in and redirected to
-   `/dashboard`.
-3. The dashboard, raffles, tickets and participants now show **only your data**.
-   Signing in as a different user shows a completely separate set.
-
-## 5. What is NOT included yet
-
-Password recovery (`/forgot-password`, `/reset-password`), email verification,
-social login, and roles/permissions. `users.email_verified_at` already exists
-for the future verification flow.
+Locally the recovery email lands in Mailpit (`http://127.0.0.1:54324`).
