@@ -38,6 +38,8 @@ Current migrations
 | `20261213000010_function_privileges.sql` | final `EXECUTE` grants |
 | `20261213000011_winner_ticket_index.sql` | partial index covering the `raffles.winner_ticket_id` FK |
 | `20261213000012_participant_phone_lock.sql` | phone uniqueness via transaction lock (keeps imported duplicates) |
+| `20261213000013_raffle_lottery.sql` | lottery-decided raffles: `lottery_*` columns, `register_lottery_result`, lottery fields in `get_public_raffle` (paid count includes the winner) |
+| `20261213000014_raffle_cover.sql` | prize photo: `raffle-covers` Storage bucket and policies, `set_raffle_cover` |
 
 ---
 

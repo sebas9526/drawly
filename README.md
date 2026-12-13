@@ -126,7 +126,7 @@ pnpm typecheck        # tsc --noEmit
 pnpm format:check     # prettier --check .
 pnpm test             # vitest (web + packages)
 
-supabase db reset     # recreate the local database from supabase/migrations
+supabase db reset     # recreate the local database from supabase/migrations + supabase/seed.sql (demo organizer and raffle)
 supabase test db      # pgTAP tests of the database functions
 pnpm --filter @drawly/api-client gen:types   # regenerate DB types after a migration
 ```

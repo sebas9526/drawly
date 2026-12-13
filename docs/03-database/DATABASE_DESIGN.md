@@ -81,9 +81,15 @@ Created by the `on_auth_user_created` trigger on sign-up; `full_name` comes from
 | closed_at | timestamptz NULL |
 | winner_ticket_id | uuid NULL FK `tickets.id` |
 | public_slug | varchar(120) NOT NULL |
+| lottery_name | varchar(100) NULL — official lottery that decides the raffle |
+| lottery_result | varchar(10) NULL — digits of the latest result registered |
+| lottery_result_url | varchar(500) NULL — https link to the official result |
+| lottery_result_at | timestamptz NULL |
 | audit fields | |
 
 - Ticket generation produces `starting_number .. starting_number + total_tickets - 1` (e.g. `0..99`).
+- `cover_image` is the prize photo: a public URL of the Storage bucket `raffle-covers` (`<owner_id>/<raffle_id>/<file>`, jpeg/png/webp up to 2 MB, owners write only their folder), set through `set_raffle_cover`.
+- A lottery raffle numbers from 0 and has 10^N tickets; its winner is the last N digits of `lottery_result` (see ADR-006).
 - `delete_raffle` **hard-deletes** the raffle and its tickets/links, and is refused while any ticket has a participant.
 
 ## participants

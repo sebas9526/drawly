@@ -47,12 +47,14 @@ Conventions
 | Function | Args | Caller | Returns |
 |---|---|---|---|
 | table `raffles` | page, page_size (≤ 100), newest first | authenticated (RLS) | `RaffleDto[]` + count |
-| `create_raffle` | `p_title, p_total_tickets, p_draw_date`, `p_description?, p_prize?, p_ticket_price?, p_starting_number? (0\|1), p_publish_at?` | authenticated | `RaffleDto` (status `draft`, unique `public_slug` generated from the title) |
-| `update_raffle` | `p_raffle_id`, `p_title?, p_description?, p_prize?, p_ticket_price?, p_total_tickets?, p_draw_date?, p_publish_at?` | authenticated | `RaffleDto`; draft only (409) |
+| `create_raffle` | `p_title, p_total_tickets, p_draw_date`, `p_description?, p_prize?, p_ticket_price?, p_starting_number? (0\|1), p_publish_at?, p_lottery_name?` | authenticated | `RaffleDto` (status `draft`, unique `public_slug` generated from the title). A lottery requires `starting_number = 0` and 10^n tickets (422) |
+| `update_raffle` | `p_raffle_id`, `p_title?, p_description?, p_prize?, p_ticket_price?, p_total_tickets?, p_draw_date?, p_publish_at?, p_lottery_name?` | authenticated | `RaffleDto`; draft only (409). `p_lottery_name`: omitted keeps it, `''` removes it |
 | `delete_raffle` | `p_raffle_id` | authenticated | `{ deleted: true }`; hard delete; 409 if any ticket has a participant |
 | `generate_tickets` | `p_raffle_id` | authenticated | `{ raffle_id, generated }`; draft only, once (409) |
 | `publish_raffle` | `p_raffle_id` | authenticated | `RaffleDto`; requires draft, generated tickets and `publish_at` not in the future (409) |
 | `register_winner` | `p_raffle_id, p_ticket_number` | authenticated | `{ valid, ticket_number, participant_id, winner_at }`; raffle must be published. A **paid** number marks the ticket `winner` and closes the raffle (`valid: true`); any other existing number only records the attempt (`valid: false`) |
+| `set_raffle_cover` | `p_raffle_id, p_cover_image?` | authenticated | `RaffleDto`; any status. `p_cover_image` must be a public URL of the `raffle-covers` bucket inside the caller's folder (422); `null`/`''` removes the photo. The client (`raffles.uploadCover` / `removeCover`) uploads to Storage first, then calls this |
+| `register_lottery_result` | `p_raffle_id, p_result, p_source_url?` | authenticated | `{ valid, ticket_number, participant_id, winner_at, lottery_result }`; raffle must be published and play with a lottery (409). `p_result` is digits only with at least N digits, `p_source_url` must be https (422). The winning ticket is the result's last N digits; same paid / unpaid rule as `register_winner` |
 
 ---
 
@@ -108,7 +110,7 @@ The only functions `anon` may execute.
 
 | Function | Args | Caller | Returns |
 |---|---|---|---|
-| `get_public_raffle` | `p_slug` | anon, authenticated | `{ public_slug, title, description, prize, cover_image, ticket_price, draw_date, total_tickets, starting_number, available_count, reserved_count, paid_count, winner_ticket_number, winner_participant_name }`; published or closed raffles only |
+| `get_public_raffle` | `p_slug` | anon, authenticated | `{ public_slug, title, description, prize, cover_image, ticket_price, draw_date, total_tickets, starting_number, available_count, reserved_count, paid_count (includes the winning ticket), winner_ticket_number, winner_participant_name, lottery_name, lottery_digits, lottery_result, lottery_result_url, closed_at }`; published or closed raffles only. `lottery_result`, `lottery_result_url` and `closed_at` are set only once the raffle is closed |
 | `list_public_tickets` | `p_slug`, `p_page? (1), p_page_size? (≤ 1000)` | anon, authenticated | `{ items: [{ number, status }], total }` |
 | `list_public_collaborators` | `p_slug` | anon, authenticated | `[{ id, name, color }]` (active, linked to the raffle) |
 | `get_referral_raffles` | `p_collaborator_id` | anon, authenticated | `[{ public_slug, title, prize, cover_image }]` (published raffles of an active collaborator; 404 otherwise) |
