@@ -1,12 +1,12 @@
-import type { ApiClient } from '../client/fetcher';
+import type { Transport } from '../client/transport';
 
 export interface HealthStatus {
   status: string;
 }
 
-export function createHealthEndpoints(client: ApiClient) {
+export function createHealthEndpoints(transport: Transport) {
   return {
-    /** Unversioned infra probe — matches the actual FastAPI route (apps/api/app/api/health.py). */
-    check: (): Promise<HealthStatus> => client.get<HealthStatus>('/health'),
+    /** Round trip to the database through the public API. */
+    check: (): Promise<HealthStatus> => transport.rpc<HealthStatus, 'health'>('health'),
   };
 }

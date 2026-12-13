@@ -1,6 +1,6 @@
 /**
  * Wire-format DTOs for the Collaborators domain (sales collaborators per raffle).
- * Field names are snake_case to mirror the API JSON (apps/api collaborators
+ * Field names are snake_case to mirror the API JSON (supabase/migrations collaborators
  * module). See docs/04-api/API_SPECIFICATION.md ("Collaborators").
  */
 export interface CollaboratorDto {
@@ -41,7 +41,6 @@ export type CollaboratorSort = 'created_at' | 'name' | 'is_active';
 export type SortOrder = 'asc' | 'desc';
 
 export interface ListCollaboratorsQuery {
-  [key: string]: string | number | boolean | undefined | null;
   page?: number;
   page_size?: number;
   /** Matches name, phone, or email. */

@@ -1,6 +1,5 @@
-import { API_V1_PREFIX } from '@drawly/constants';
-
-import type { ApiClient, PaginatedResult } from '../client/fetcher';
+import type { PaginatedResult } from '../client/response';
+import { compact, type Transport } from '../client/transport';
 import type {
   CollaboratorDto,
   CollaboratorStatsDto,
@@ -10,47 +9,119 @@ import type {
   UpdateCollaboratorRequest,
 } from '../dto/collaborator';
 
-const BASE_PATH = `${API_V1_PREFIX}/collaborators`;
+const DEFAULT_PAGE_SIZE = 20;
 
-/**
- * Strongly-typed collaborator admin endpoints, mirroring the collaborators
- * module routes in apps/api. Every method returns already-unwrapped data.
- * See docs/04-api/API_SPECIFICATION.md ("Collaborators").
- */
-export function createCollaboratorsEndpoints(client: ApiClient) {
+/** Collaborator (seller) admin operations (owner-scoped database functions). */
+export function createCollaboratorsEndpoints(transport: Transport) {
   return {
-    getAll: (query?: ListCollaboratorsQuery): Promise<PaginatedResult<CollaboratorDto>> =>
-      client.getPaginated<CollaboratorDto>(BASE_PATH, { query }),
+    getAll: (query?: ListCollaboratorsQuery): Promise<PaginatedResult<CollaboratorDto>> => {
+      const page = query?.page ?? 1;
+      const pageSize = query?.page_size ?? DEFAULT_PAGE_SIZE;
+      return transport.rpcPage<CollaboratorDto, 'list_collaborators'>(
+        'list_collaborators',
+        page,
+        pageSize,
+        compact({
+          p_page: page,
+          p_page_size: pageSize,
+          p_search: query?.search,
+          p_raffle_id: query?.raffle_id,
+          p_is_active: query?.is_active,
+          p_sort: query?.sort,
+          p_order: query?.order,
+        }),
+      );
+    },
 
     getById: (id: string): Promise<CollaboratorDto> =>
-      client.get<CollaboratorDto>(`${BASE_PATH}/${id}`),
+      transport.rpc<CollaboratorDto, 'get_collaborator'>(
+        'get_collaborator',
+        compact({
+          p_collaborator_id: id,
+        }),
+      ),
 
     getByRaffle: (raffleId: string, activeOnly = false): Promise<CollaboratorDto[]> =>
-      client.get<CollaboratorDto[]>(`${BASE_PATH}/raffle/${raffleId}`, {
-        query: { active_only: activeOnly },
-      }),
+      transport.rpc<CollaboratorDto[], 'list_raffle_collaborators'>(
+        'list_raffle_collaborators',
+        compact({
+          p_raffle_id: raffleId,
+          p_active_only: activeOnly,
+        }),
+      ),
 
     statsByRaffle: (raffleId: string): Promise<CollaboratorStatsDto[]> =>
-      client.get<CollaboratorStatsDto[]>(`${BASE_PATH}/raffle/${raffleId}/stats`),
+      transport.rpc<CollaboratorStatsDto[], 'raffle_collaborator_stats'>(
+        'raffle_collaborator_stats',
+        compact({ p_raffle_id: raffleId }),
+      ),
 
     setForRaffle: (
       raffleId: string,
       payload: SetRaffleCollaboratorsRequest,
     ): Promise<CollaboratorDto[]> =>
-      client.put<CollaboratorDto[]>(`${BASE_PATH}/raffle/${raffleId}`, payload),
+      transport.rpc<CollaboratorDto[], 'set_raffle_collaborators'>(
+        'set_raffle_collaborators',
+        compact({
+          p_raffle_id: raffleId,
+          p_collaborator_ids: payload.collaborator_ids,
+        }),
+      ),
 
     create: (payload: CreateCollaboratorRequest): Promise<CollaboratorDto> =>
-      client.post<CollaboratorDto>(BASE_PATH, payload),
+      transport.rpc<CollaboratorDto, 'create_collaborator'>(
+        'create_collaborator',
+        compact({
+          p_raffle_ids: payload.raffle_ids,
+          p_name: payload.name,
+          p_phone: payload.phone,
+          p_email: payload.email,
+          p_color: payload.color,
+          p_notes: payload.notes,
+          p_is_active: payload.is_active,
+        }),
+      ),
 
     update: (id: string, payload: UpdateCollaboratorRequest): Promise<CollaboratorDto> =>
-      client.put<CollaboratorDto>(`${BASE_PATH}/${id}`, payload),
+      transport.rpc<CollaboratorDto, 'update_collaborator'>(
+        'update_collaborator',
+        compact({
+          p_collaborator_id: id,
+          p_raffle_ids: payload.raffle_ids,
+          p_name: payload.name,
+          p_phone: payload.phone,
+          p_email: payload.email,
+          p_color: payload.color,
+          p_notes: payload.notes,
+          p_is_active: payload.is_active,
+        }),
+      ),
 
     activate: (id: string): Promise<CollaboratorDto> =>
-      client.patch<CollaboratorDto>(`${BASE_PATH}/${id}/activate`),
+      transport.rpc<CollaboratorDto, 'set_collaborator_active'>(
+        'set_collaborator_active',
+        compact({
+          p_collaborator_id: id,
+          p_is_active: true,
+        }),
+      ),
 
     deactivate: (id: string): Promise<CollaboratorDto> =>
-      client.patch<CollaboratorDto>(`${BASE_PATH}/${id}/deactivate`),
+      transport.rpc<CollaboratorDto, 'set_collaborator_active'>(
+        'set_collaborator_active',
+        compact({
+          p_collaborator_id: id,
+          p_is_active: false,
+        }),
+      ),
 
-    delete: (id: string): Promise<void> => client.delete<void>(`${BASE_PATH}/${id}`),
+    delete: async (id: string): Promise<void> => {
+      await transport.rpc<unknown, 'delete_collaborator'>(
+        'delete_collaborator',
+        compact({
+          p_collaborator_id: id,
+        }),
+      );
+    },
   };
 }

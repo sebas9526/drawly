@@ -1,7 +1,7 @@
 /**
  * Wire-format DTOs for the Analytics & Reports module (Sprint 9).
  * Field names are snake_case on purpose — they mirror the JSON the API sends
- * (apps/api `modules/analytics`), not internal TS naming conventions.
+ * (supabase/migrations/*_dashboard_analytics.sql), not internal TS naming conventions.
  */
 import type { RaffleStatus } from './raffle';
 import type { TicketStatus } from './ticket';
@@ -101,7 +101,6 @@ export interface GlobalReports {
  * docs/04-api/API_SPECIFICATION.md, "Analytics"). `status` is a ticket status;
  * it does not apply to the raffles report (see `raffle_status` below). */
 export interface AnalyticsFiltersQuery {
-  [key: string]: string | number | boolean | undefined | null;
   start_date?: string | undefined;
   end_date?: string | undefined;
   raffle_id?: string | undefined;

@@ -9,7 +9,7 @@ export type RaffleStatus = 'draft' | 'published' | 'closed' | 'archived';
 
 export interface RaffleDto {
   id: string;
-  organization_id: string;
+  organization_id: string | null;
   title: string;
   description: string;
   prize: string;
@@ -53,7 +53,6 @@ export interface CreateRaffleRequest {
 export type UpdateRaffleRequest = Partial<Omit<CreateRaffleRequest, 'starting_number'>>;
 
 export interface ListRafflesQuery {
-  [key: string]: string | number | boolean | undefined | null;
   page?: number;
   page_size?: number;
   search?: string | undefined;

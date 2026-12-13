@@ -38,15 +38,13 @@ export const QUERY_KEYS = {
   publicReferralRaffles: (collaboratorId: string) =>
     ['public', 'collaborator', collaboratorId, 'raffles'] as const,
   dashboardOverview: ['dashboard', 'overview'] as const,
-  analyticsDashboard: (filters?: Record<string, unknown>) =>
-    ['analytics', 'dashboard', filters ?? {}] as const,
-  analyticsRaffles: (filters?: Record<string, unknown>, page?: number, pageSize?: number) =>
+  analyticsDashboard: (filters?: object) => ['analytics', 'dashboard', filters ?? {}] as const,
+  analyticsRaffles: (filters?: object, page?: number, pageSize?: number) =>
     ['analytics', 'raffles', filters ?? {}, page ?? 1, pageSize ?? 20] as const,
   analyticsRaffleDetail: (raffleId: string) => ['analytics', 'raffles', raffleId] as const,
-  analyticsCollaborators: (filters?: Record<string, unknown>) =>
+  analyticsCollaborators: (filters?: object) =>
     ['analytics', 'collaborators', filters ?? {}] as const,
-  analyticsParticipants: (filters?: Record<string, unknown>) =>
+  analyticsParticipants: (filters?: object) =>
     ['analytics', 'participants', filters ?? {}] as const,
-  analyticsSales: (filters?: Record<string, unknown>) =>
-    ['analytics', 'sales', filters ?? {}] as const,
+  analyticsSales: (filters?: object) => ['analytics', 'sales', filters ?? {}] as const,
 } as const;

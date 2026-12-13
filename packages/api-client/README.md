@@ -1,18 +1,20 @@
 # @drawly/api-client
 
-Framework-agnostic HTTP client for the Drawly API. Uses native `fetch`, has no
-React/Next.js dependency, and is safe to reuse from a future React Native app.
+Framework-agnostic, fully typed client for the Drawly backend (Supabase). It
+has no React/Next.js dependency and is safe to reuse from a future React Native
+app: each app injects its own Supabase client.
 
 ## Usage
 
 ```ts
 import { createDrawlyApiClient } from '@drawly/api-client';
+import { createBrowserClient } from '@supabase/ssr';
 
+const supabase = createBrowserClient(url, anonKey);
 const api = createDrawlyApiClient({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000',
-  getToken: () => localStorage.getItem('drawly.access_token'),
+  supabase,
   onUnauthorized: () => {
-    /* e.g. redirect to login */
+    /* optional: e.g. redirect to login on 401 */
   },
 });
 
@@ -20,20 +22,28 @@ const { status } = await api.health.check();
 const { data: raffles, pagination } = await api.raffles.list({ page: 1 });
 ```
 
+Apps must go through this package, never call Supabase directly: it is the one
+place that knows table/function names and turns backend errors into
+`ApiError(message, status)` / `ApiNetworkError`.
+
 ## Layout
 
-- `client/` — the low-level plumbing (`ApiClient`, fetch wrapper, auth
-  interceptor, envelope parsing, error types). No endpoint knows about any of
-  this beyond calling `client.get/post/put/patch/delete/getPaginated`.
-- `endpoints/` — one factory function per domain (`createRafflesEndpoints`,
-  etc.), each just a set of typed, thin HTTP calls. No business rules live
-  here — validation and domain logic belong to the backend and to each
-  feature module, not to this package.
-- `dto/` — wire-format types (deliberately `snake_case`, mirroring the JSON
-  the API actually sends) for request/response bodies.
-- `types/` — client-internal types not tied to a specific domain.
-- `utils/` — HTTP-specific helpers (e.g. query-string building).
+- `client/` — the transport (`Transport`: `rpc`, `rpcPage`, error mapping,
+  pagination meta), error types and `fetchAllPages`.
+- `endpoints/` — one factory per domain (`createRafflesEndpoints`, …). Reads
+  are RLS-scoped table queries; every write calls a database function (RPC)
+  from `supabase/migrations`. No business rules live here.
+- `dto/` — wire-format types (`snake_case`, as the database returns them).
+- `types/database.ts` — generated from the local database; regenerate after
+  any migration change:
 
-`auth.ts` and `organizations.ts` are marked provisional in code — the backend
-doesn't implement those routes yet (see `docs/04-api/AUTHENTICATION.md` and
-the "Future Endpoints" section of `docs/04-api/API_SPECIFICATION.md`).
+  ```bash
+  pnpm --filter @drawly/api-client gen:types
+  ```
+
+## Errors
+
+Database functions raise SQLSTATE `PT<status>` (e.g. `PT409`) with a
+user-facing message; the client maps it to `ApiError(message, status)`. Other
+Postgres/PostgREST codes map to a status with a generic message, so internal
+details never reach the UI. A 401 also calls `onUnauthorized`.

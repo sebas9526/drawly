@@ -1,27 +1,21 @@
-import { API_V1_PREFIX } from '@drawly/constants';
-
-import type { ApiClient } from '../client/fetcher';
+import type { Transport } from '../client/transport';
 import type {
   DashboardOverview,
   DashboardRecentRaffle,
   DashboardRecentReservation,
 } from '../dto/dashboard';
 
-const BASE_PATH = `${API_V1_PREFIX}/dashboard`;
+/** Admin dashboard. `getOverview` returns everything in one aggregated call;
+ * the two "recent" helpers read from that same payload. */
+export function createDashboardEndpoints(transport: Transport) {
+  const getOverview = (): Promise<DashboardOverview> =>
+    transport.rpc<DashboardOverview, 'dashboard_overview'>('dashboard_overview');
 
-/**
- * Admin dashboard endpoints. Prefer `getOverview` — it returns everything in a
- * single aggregated request. See docs/04-api/API_SPECIFICATION.md ("Dashboard").
- */
-export function createDashboardEndpoints(client: ApiClient) {
   return {
-    getOverview: (): Promise<DashboardOverview> =>
-      client.get<DashboardOverview>(`${BASE_PATH}/overview`),
-
-    getRecentReservations: (): Promise<DashboardRecentReservation[]> =>
-      client.get<DashboardRecentReservation[]>(`${BASE_PATH}/reservations`),
-
-    getRecentRaffles: (): Promise<DashboardRecentRaffle[]> =>
-      client.get<DashboardRecentRaffle[]>(`${BASE_PATH}/raffles`),
+    getOverview,
+    getRecentReservations: async (): Promise<DashboardRecentReservation[]> =>
+      (await getOverview()).recent_reservations,
+    getRecentRaffles: async (): Promise<DashboardRecentRaffle[]> =>
+      (await getOverview()).recent_raffles,
   };
 }

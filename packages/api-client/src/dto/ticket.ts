@@ -1,7 +1,7 @@
 /**
  * Wire-format DTOs for the Tickets domain.
  * Field names are snake_case on purpose — they mirror the JSON the API sends
- * (apps/api tickets module + docs/04-api/API_SPECIFICATION.md), not internal TS
+ * (supabase/migrations tickets functions + docs/04-api/API_SPECIFICATION.md), not internal TS
  * naming. Status values are lowercase to match the backend TicketStatus enum.
  */
 export type TicketStatus = 'available' | 'reserved' | 'paid' | 'winner' | 'cancelled';
@@ -22,7 +22,6 @@ export interface TicketDto {
 }
 
 export interface ListTicketsQuery {
-  [key: string]: string | number | boolean | undefined | null;
   page?: number;
   page_size?: number;
   raffle_id?: string | undefined;

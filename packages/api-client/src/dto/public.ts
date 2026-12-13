@@ -30,7 +30,6 @@ export interface PublicTicketView {
 }
 
 export interface ListPublicTicketsQuery {
-  [key: string]: string | number | boolean | undefined | null;
   page?: number;
   page_size?: number;
 }
