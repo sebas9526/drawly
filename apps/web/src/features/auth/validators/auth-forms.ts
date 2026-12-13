@@ -2,9 +2,14 @@ import { emailSchema } from '@drawly/validators';
 import { z } from 'zod';
 
 /**
- * Client-side auth validation. The backend re-validates everything (Pydantic +
- * Argon2); this only improves UX. Password length mirrors the backend minimum.
+ * Client-side auth validation. Supabase Auth re-validates everything; this only
+ * improves UX. Password length mirrors the backend minimum (8).
  */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Mínimo 8 caracteres')
+  .max(128, 'Máximo 128 caracteres');
+
 export const loginFormSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'La contraseña es obligatoria'),
@@ -13,8 +18,31 @@ export const loginFormSchema = z.object({
 export const registerFormSchema = z.object({
   full_name: z.string().min(1, 'El nombre es obligatorio').max(150),
   email: emailSchema,
-  password: z.string().min(8, 'Mínimo 8 caracteres').max(128),
+  password: passwordSchema,
 });
+
+export const forgotPasswordFormSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordFormSchema = z
+  .object({
+    password: passwordSchema,
+    confirm_password: z.string(),
+  })
+  .refine((values) => values.password === values.confirm_password, {
+    message: 'Las contraseñas no coinciden',
+    path: ['confirm_password'],
+  });
+
+export interface ForgotPasswordFormValues {
+  email: string;
+}
+
+export interface ResetPasswordFormValues {
+  password: string;
+  confirm_password: string;
+}
 
 export interface LoginFormValues {
   email: string;

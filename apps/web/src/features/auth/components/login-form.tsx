@@ -5,7 +5,10 @@ import { Alert } from '@drawly/ui/Alert';
 import { Button } from '@drawly/ui/Button';
 import { Field } from '@drawly/ui/Field';
 import { Input } from '@drawly/ui/Input';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
+
+import { ROUTES } from '@drawly/constants';
 
 import { useLogin } from '../hooks/use-auth-mutations';
 import { loginFormSchema, type LoginFormValues } from '../validators/auth-forms';
@@ -44,6 +47,13 @@ export function LoginForm(): React.JSX.Element {
           {...register('password')}
         />
       </Field>
+
+      <Link
+        href={ROUTES.FORGOT_PASSWORD}
+        className="text-primary -mt-2 self-end text-sm font-medium hover:underline"
+      >
+        ¿Olvidaste tu contraseña?
+      </Link>
 
       {login.isError && (
         <Alert tone="danger">

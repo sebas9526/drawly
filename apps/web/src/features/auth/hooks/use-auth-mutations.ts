@@ -45,3 +45,23 @@ export function useLogout() {
     },
   });
 }
+
+/** Emails a recovery link that comes back to the reset-password page. */
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api.auth.requestPasswordReset(email, `${window.location.origin}${ROUTES.RESET_PASSWORD}`),
+  });
+}
+
+export function useUpdatePassword() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (password: string) => api.auth.updatePassword(password),
+    onSuccess: (user) => {
+      queryClient.setQueryData(QUERY_KEYS.authMe, user);
+      router.replace(ROUTES.DASHBOARD);
+    },
+  });
+}

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 
 import { ThemeProvider } from '@drawly/ui/theme';
 
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, RecoveryLinkRedirect } from '@/features/auth';
 
 export function Providers({ children }: { children: ReactNode }): React.JSX.Element {
   const [queryClient] = useState(
@@ -24,7 +24,10 @@ export function Providers({ children }: { children: ReactNode }): React.JSX.Elem
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <RecoveryLinkRedirect />
+          {children}
+        </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );
