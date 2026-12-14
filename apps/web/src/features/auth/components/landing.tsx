@@ -17,6 +17,8 @@ import { ROUTES } from '@drawly/constants';
 import { Button } from '@drawly/ui/Button';
 import { ThemeToggle } from '@drawly/ui/ThemeToggle';
 
+import { LegalLinks } from '@/features/legal';
+
 const STEPS = [
   {
     icon: Ticket,
@@ -202,14 +204,7 @@ export function Landing(): React.JSX.Element {
             <span className="text-text-primary font-medium">Drawly</span>
           </div>
           <p>© {new Date().getFullYear()} Drawly. Todos los derechos reservados.</p>
-          <div className="flex items-center gap-4">
-            <Link href={ROUTES.LOGIN} className="hover:text-text-primary">
-              Iniciar sesión
-            </Link>
-            <Link href={ROUTES.REGISTER} className="hover:text-text-primary">
-              Crear cuenta
-            </Link>
-          </div>
+          <LegalLinks />
         </div>
       </footer>
     </div>

@@ -1,12 +1,14 @@
 'use client';
 
 import type { PublicCollaboratorView } from '@drawly/api-client';
+import { ROUTES } from '@drawly/constants';
 import { Alert } from '@drawly/ui/Alert';
 import { Button } from '@drawly/ui/Button';
 import { Field } from '@drawly/ui/Field';
 import { Input } from '@drawly/ui/Input';
 import { Select } from '@drawly/ui/Select';
 import { formatTicketNumber } from '@drawly/utils';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -130,6 +132,17 @@ export function ReserveForm({
           Elegir otra
         </Button>
       </div>
+      <p className="text-text-muted text-xs leading-relaxed">
+        Al reservar aceptas los{' '}
+        <Link href={ROUTES.TERMS} target="_blank" className="text-primary hover:underline">
+          Términos y condiciones
+        </Link>{' '}
+        y autorizas al organizador de esta rifa a usar tus datos para gestionar tu boleta, según la{' '}
+        <Link href={ROUTES.PRIVACY} target="_blank" className="text-primary hover:underline">
+          Política de privacidad
+        </Link>
+        .
+      </p>
     </form>
   );
 }

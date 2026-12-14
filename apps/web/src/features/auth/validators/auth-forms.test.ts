@@ -21,7 +21,20 @@ describe('loginFormSchema', () => {
 });
 
 describe('registerFormSchema', () => {
-  const VALID = { full_name: 'Ana Gómez', email: 'ana@example.com', password: '12345678' };
+  const VALID = {
+    full_name: 'Ana Gómez',
+    email: 'ana@example.com',
+    password: '12345678',
+    accept_terms: true,
+  };
+
+  it('requires accepting the terms and the privacy policy', () => {
+    const result = registerFormSchema.safeParse({ ...VALID, accept_terms: false });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe(
+      'Debes aceptar los términos y la política de privacidad',
+    );
+  });
 
   it('accepts a password at the 8-character backend minimum', () => {
     expect(registerFormSchema.safeParse(VALID).success).toBe(true);

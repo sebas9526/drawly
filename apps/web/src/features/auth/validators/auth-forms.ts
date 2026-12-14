@@ -19,6 +19,9 @@ export const registerFormSchema = z.object({
   full_name: z.string().min(1, 'El nombre es obligatorio').max(150),
   email: emailSchema,
   password: passwordSchema,
+  accept_terms: z.literal(true, {
+    errorMap: () => ({ message: 'Debes aceptar los términos y la política de privacidad' }),
+  }),
 });
 
 export const forgotPasswordFormSchema = z.object({
@@ -53,4 +56,5 @@ export interface RegisterFormValues {
   full_name: string;
   email: string;
   password: string;
+  accept_terms: boolean;
 }

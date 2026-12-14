@@ -4,6 +4,8 @@ import { Alert } from '@drawly/ui/Alert';
 import { ThemeToggle } from '@drawly/ui/ThemeToggle';
 import { Ticket } from 'lucide-react';
 
+import { LegalLinks } from '@/features/legal';
+
 /** Shared header/layout for every public-portal page (raffle page, referral
  * link picker) — kept as one component so they stay visually consistent. */
 export function PublicShell({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -28,6 +30,12 @@ export function PublicShell({ children }: { children: React.ReactNode }): React.
         </Alert>
         {children}
       </main>
+      <footer className="border-border/60 border-t">
+        <div className="text-text-secondary mx-auto flex w-full max-w-3xl flex-col gap-2 px-6 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>Rifa gestionada con Drawly</p>
+          <LegalLinks />
+        </div>
+      </footer>
     </div>
   );
 }
