@@ -59,6 +59,7 @@ Project settings → Environment Variables (Production and Preview):
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the project's publishable (anon) key |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | optional: overrides the contact email shown in `/terminos` and `/privacidad` (default in `legal-info.ts`) |
 
 Both are public by design; RLS and the function grants decide what they can do.
 They are inlined at build time, so **redeploy after changing them**. Remove the

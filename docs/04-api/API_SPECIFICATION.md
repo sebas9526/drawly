@@ -22,7 +22,7 @@ Conventions
 
 | Client method | Backend | Caller |
 |---|---|---|
-| `auth.register({ full_name, email, password })` | `supabase.auth.signUp` (`full_name` in user metadata → `profiles` trigger), then `get_me` | public |
+| `auth.register({ full_name, email, password, terms_version? })` | `supabase.auth.signUp` (`full_name` in user metadata → `profiles` trigger; `terms_version` and `terms_accepted_at` in user metadata as proof of consent), then `get_me` | public |
 | `auth.login({ email, password })` | `supabase.auth.signInWithPassword`, then `get_me` | public |
 | `auth.logout()` | `supabase.auth.signOut` | session |
 | `auth.me()` | `get_me()` | authenticated |
@@ -141,7 +141,7 @@ Filters: `p_start_date?, p_end_date?` (`date`), `p_raffle_id?, p_collaborator_id
 | `analytics_participants` | `p_page?, p_page_size?` | authenticated | `{ items: ParticipantReportRow[], total }` |
 | `analytics_sales` | — | authenticated | `GlobalReports` |
 
-Revenue figures derive from `paid` tickets. DTO shapes live in `packages/api-client/src/dto/analytics.ts`.
+Revenue figures, paid counts, rankings and sales by day count `paid` and `winner` tickets (the winner was always paid). `status_distribution` keeps `paid` and `winner` apart; the `p_status => 'paid'` filter includes the winner. DTO shapes live in `packages/api-client/src/dto/analytics.ts`.
 
 ## Exports
 

@@ -40,6 +40,7 @@ Current migrations
 | `20261213000012_participant_phone_lock.sql` | phone uniqueness via transaction lock (keeps imported duplicates) |
 | `20261213000013_raffle_lottery.sql` | lottery-decided raffles: `lottery_*` columns, `register_lottery_result`, lottery fields in `get_public_raffle` (paid count includes the winner) |
 | `20261213000014_raffle_cover.sql` | prize photo: `raffle-covers` Storage bucket and policies, `set_raffle_cover` |
+| `20261213000015_winner_counts_as_paid.sql` | dashboard and analytics count the winning ticket as paid (`private.counts_as_paid`); same signatures and JSON |
 
 ---
 
