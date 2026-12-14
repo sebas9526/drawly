@@ -55,7 +55,17 @@ export function createAuthEndpoints(transport: Transport) {
       const { data, error } = await transport.supabase.auth.signUp({
         email: payload.email.trim().toLowerCase(),
         password: payload.password,
-        options: { data: { full_name: payload.full_name.trim() } },
+        options: {
+          data: {
+            full_name: payload.full_name.trim(),
+            ...(payload.terms_version
+              ? {
+                  terms_version: payload.terms_version,
+                  terms_accepted_at: new Date().toISOString(),
+                }
+              : {}),
+          },
+        },
       });
       if (error) throw toAuthApiError(error);
       // Supabase answers an already-registered email with an obfuscated user

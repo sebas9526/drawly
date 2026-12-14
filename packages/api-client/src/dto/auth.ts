@@ -9,6 +9,9 @@ export interface RegisterRequest {
   full_name: string;
   email: string;
   password: string;
+  /** Version of the terms and privacy policy the user accepted; recorded with
+   * the acceptance time in the account's metadata as proof of consent. */
+  terms_version?: string;
 }
 
 export interface LoginRequest {

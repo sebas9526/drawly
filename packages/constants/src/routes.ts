@@ -8,6 +8,8 @@ export const ROUTES = {
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
+  TERMS: '/terminos',
+  PRIVACY: '/privacidad',
   DASHBOARD: '/dashboard',
   RAFFLES: '/raffles',
   RAFFLE_TICKETS: (raffleId: string) => `/raffles/${raffleId}/tickets`,
